@@ -25,6 +25,7 @@ import { HtmlRenderFrame } from "./HtmlRenderFrame";
 import { McpAppFrame } from "./McpAppFrame";
 import { readResponseSubagents, useAssistantMessageText } from "../../state/entities";
 import { MessageCopyButton } from "./MessageCopyButton";
+import { NextActionContext, useIsLatestReply } from "./NextActionCard";
 import { AssistantCitationSource } from "./AssistantCitationSource";
 import { resolveAssistantMessageCopyState } from "./MessagesTimeline.logic";
 import { cn } from "~/lib/utils";
@@ -44,6 +45,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
     row.projectedItem?.item.id,
   );
   const text = liveText ?? row.message.text;
+  const isLatestReply = useIsLatestReply(ctx.threadRef, row.projectedItem?.item.id); // fork-only
   const readAloudId = `${ctx.routeThreadKey}:${row.message.id}`;
   const emptyResponse = !row.message.streaming && text.trim().length === 0;
   const messageText = emptyResponse && !row.suppressEmptyResponse ? gt`(empty response)` : text;
@@ -70,6 +72,11 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             request={ctx.citationRequest}
             listRef={ctx.listRef}
           >
+            <NextActionContext
+              value={isLatestReply && ctx.onSendAppMessage ? { send: ctx.onSendAppMessage } : null}
+            >
+              {/* Fork-only wrapper. Left at upstream's indentation, so updates merge line for line. */}
+              {/* prettier-ignore */}
             <ChatMarkdown
               text={messageText}
               // Adding offsets only at completion replaces static list HTML and clears selections.
@@ -108,6 +115,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
               onImageExpand={ctx.onImageExpand}
               mediaSizes={row.message.mediaSizes}
             />
+            </NextActionContext>
           </AssistantCitationSource>
         </div>
         {!row.showAssistantMeta &&
