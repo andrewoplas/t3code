@@ -2,12 +2,13 @@
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
-import { CheckIcon, CircleDotIcon, CircleIcon } from "lucide-react";
+import { CheckIcon, ChevronRightIcon, CircleDotIcon, CircleIcon } from "lucide-react";
 import { msg, useGT, useMessages, type Msg } from "gt-react";
 
 import { cn } from "../../lib/utils";
 import { environmentThreadDetails } from "../../state/threads";
 import { Badge } from "../ui/badge";
+import { useSectionOpen } from "./ThreadDetailsCollapsible";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import {
   latestThreadSummary,
@@ -63,6 +64,7 @@ export function ThreadDetailsSummary({
 }) {
   const gt = useGT();
   const m = useMessages();
+  const [open, toggle] = useSectionOpen("summary", true);
   const summary = useAtomValue(
     threadSummaryAtomFamily(`${threadRef.environmentId}\u0000${threadRef.threadId}`),
   );
@@ -98,9 +100,23 @@ export function ThreadDetailsSummary({
     <ThreadDetailsSection
       headingId="thread-details-summary-heading"
       title={gt`Summary`}
-      actions={badge}
+      showHeading={false}
     >
-      <div className="flex flex-col gap-2 px-2.5 text-xs">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={open ? gt`Collapse summary` : gt`Expand summary`}
+        onClick={toggle}
+        className="mb-1 flex h-8 w-full min-w-0 items-center gap-1.5 px-2 text-left text-2xs font-medium text-muted-foreground select-none hover:text-foreground"
+      >
+        <ChevronRightIcon
+          aria-hidden
+          className={cn("size-3 shrink-0 transition-transform", open && "rotate-90")}
+        />
+        <span className="min-w-0 flex-1 truncate">{gt`Summary`}</span>
+        {badge}
+      </button>
+      <div className={cn("flex flex-col gap-2 px-2.5 text-xs", !open && "hidden")}>
         {summary.summary ? (
           <p className="wrap-anywhere text-foreground/90">{summary.summary}</p>
         ) : null}
