@@ -32,6 +32,7 @@ import {
 } from "./ThreadDetailsUsage";
 import { ThreadDetailsTasks } from "./ThreadDetailsTasks";
 import { ThreadDetailsSummary } from "./ThreadDetailsSummary";
+import { ThreadDetailsChiefBoard } from "./ThreadDetailsChiefBoard";
 import type { TaskListPlan } from "../../session-logic";
 import { ThreadDetailsItemsMenuItems } from "./ThreadDetailsItemsMenu";
 import {
@@ -231,7 +232,10 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
         } satisfies ComponentProps<typeof BranchToolbar>;
         const blocks: Record<ThreadDetailsBlockId, ReactNode> = {
           summary: visible.summary ? (
-            <ThreadDetailsSummary threadRef={activeThreadRef} compact={density !== "full"} />
+            <>
+              <ThreadDetailsChiefBoard threadRef={activeThreadRef} />
+              <ThreadDetailsSummary threadRef={activeThreadRef} compact={density !== "full"} />
+            </>
           ) : null,
           environment: show.environment ? (
             <BranchToolbar
