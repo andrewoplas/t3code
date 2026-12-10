@@ -40,3 +40,11 @@ An agent's `💡 Next (owner)` blockquote renders as a glow banner (1px accent-t
   - `ChatMarkdown.tsx`: two imports, two lines at the top of the `blockquote` renderer, and the `blockquote` case of `isIsland` (Next blockquotes must render through React, not as static HTML).
   - `TimelineAssistantRows.tsx`: one import, a `useIsLatestReply` line, and `<NextActionContext>` around the assistant row's `ChatMarkdown`.
 - i18n: `be57d31c00297a03`, inserted after `"643a4e5e7965e0ff"`.
+
+## References
+
+A **References** section under Summary lists the thread's tickets, pull requests, docs, designs and other links. It combines the PRs and issues T3 links to the thread with links found in its messages, deduplicated and grouped by kind. Each message is scanned once, local addresses are skipped, and the first 6 show before "Show N more".
+
+- New files in `apps/web/src/components/chat/`: `ThreadDetailsReferences.tsx`, `threadReferences.logic.ts`, `threadReferences.logic.test.ts`.
+- Touch point: `ThreadDetailsPanel.tsx`, where the `summary:` block also renders `<ThreadDetailsReferences>` in the full-density card.
+- i18n: 4 keys inserted after `"643a4e5e7965e0ff"`.
