@@ -30,3 +30,13 @@ A thread whose group has the same name as its title (a chief such as "🐞 Chief
 - New files in `apps/web/src/components/chat/`: `ThreadDetailsChiefBoard.tsx`, `chiefBoard.logic.ts`, `chiefBoard.logic.test.ts`.
 - Touch point: `ThreadDetailsPanel.tsx`, where the `summary:` block renders the board and the Summary together.
 - i18n: 8 keys inserted after `"643a4e5e7965e0ff"`.
+
+## Next action card
+
+An agent's `💡 Next (owner)` blockquote renders as a tinted card, accented when the next step is yours. On the thread's latest reply, its short `code` reply keywords become buttons that send that keyword as your message; a keyword followed by "(recommended)" gets the primary style.
+
+- New files in `apps/web/src/components/chat/`: `NextActionCard.tsx`, `nextAction.logic.ts`, `nextAction.logic.test.ts`.
+- Touch points:
+  - `ChatMarkdown.tsx`: two imports and two lines at the top of the `blockquote` renderer.
+  - `TimelineAssistantRows.tsx`: one import, a `useIsLatestReply` line, and `<NextActionContext>` around the assistant row's `ChatMarkdown`.
+- i18n: `be57d31c00297a03`, inserted after `"643a4e5e7965e0ff"`.
