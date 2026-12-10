@@ -17,8 +17,8 @@ The agent ends each reply with a hidden `<!-- t3-summary ... -->` block, and the
 
 ## Collapsible Thread details sections
 
-Every card section except Summary has a header that shows or hides it. Sections start collapsed, and the ones you open are remembered on this device in localStorage (`t3code:fork:thread-details-expanded`).
+Every card section has a header that shows or hides it. Summary draws its own header and starts open; the other sections start collapsed, and the ones you open are remembered on this device in localStorage (`t3code:fork:thread-details-expanded`).
 
 - New file: `apps/web/src/components/chat/ThreadDetailsCollapsible.tsx`.
 - Touch point: `ThreadDetailsBlocks.tsx`, where each unit's content is wrapped in `<ThreadDetailsCollapsible>`, plus one import.
-- i18n: `f34eb6a7e4485ad2` and `8350e66272738e8f`, inserted after `"41b2d6f82bac02d8"`.
+- i18n: `f34eb6a7e4485ad2`, `8350e66272738e8f`, `25ef2167ada3b652` and `643a4e5e7965e0ff`, inserted after `"41b2d6f82bac02d8"`.

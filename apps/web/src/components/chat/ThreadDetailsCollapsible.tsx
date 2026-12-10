@@ -9,19 +9,16 @@ import { cn } from "../../lib/utils";
 import { resolveStorage } from "../../lib/storage";
 
 interface CollapseState {
-  readonly expanded: Readonly<Record<string, true>>;
-  readonly toggle: (id: string) => void;
+  /** Only sections toggled away from their default are stored. */
+  readonly expanded: Readonly<Record<string, boolean>>;
+  readonly setOpen: (id: string, open: boolean) => void;
 }
 
 const useCollapseStore = create<CollapseState>()(
   persist(
     (set) => ({
       expanded: {},
-      toggle: (id) =>
-        set(({ expanded }) => {
-          const { [id]: wasOpen, ...rest } = expanded;
-          return { expanded: wasOpen ? rest : { ...rest, [id]: true } };
-        }),
+      setOpen: (id, open) => set(({ expanded }) => ({ expanded: { ...expanded, [id]: open } })),
     }),
     {
       name: "t3code:fork:thread-details-expanded",
@@ -33,15 +30,21 @@ const useCollapseStore = create<CollapseState>()(
   ),
 );
 
-/** Summary stays open; every other section gets a header that shows or hides it. */
+/** Whether a section is open, and a toggle; `defaultOpen` applies until the user toggles it. */
+export function useSectionOpen(id: string, defaultOpen: boolean) {
+  const open = useCollapseStore((state) => state.expanded[id] ?? defaultOpen);
+  const setOpen = useCollapseStore((state) => state.setOpen);
+  return [open, () => setOpen(id, !open)] as const;
+}
+
+/** A header that shows or hides a section; Summary draws its own header, so it passes through. */
 export function ThreadDetailsCollapsible(props: {
   readonly id: string;
   readonly title: string;
   readonly children: ReactNode;
 }) {
   const gt = useGT();
-  const open = useCollapseStore((state) => state.expanded[props.id] === true);
-  const toggle = useCollapseStore((state) => state.toggle);
+  const [open, toggle] = useSectionOpen(props.id, false);
   if (props.id === "summary") return props.children;
   return (
     <>
@@ -51,7 +54,7 @@ export function ThreadDetailsCollapsible(props: {
         aria-label={
           open ? gt`Collapse ${{ section: props.title }}` : gt`Expand ${{ section: props.title }}`
         }
-        onClick={() => toggle(props.id)}
+        onClick={toggle}
         className="flex h-8 w-full min-w-0 items-center gap-1.5 px-4 text-left text-2xs font-medium text-muted-foreground select-none hover:text-foreground"
       >
         <ChevronRightIcon
