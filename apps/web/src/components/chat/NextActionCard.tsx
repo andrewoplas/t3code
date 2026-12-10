@@ -1,5 +1,6 @@
-// Fork-only: draws an agent's "💡 Next (owner)" blockquote as a card, with its reply keywords as
-// buttons on the thread's latest reply.
+// Fork-only: draws an agent's "💡 Next (owner)" blockquote as a slim callout, with its reply
+// keywords as buttons on the thread's latest reply.
+import { LightbulbIcon } from "lucide-react";
 import { useGT } from "gt-react";
 import { use, useState, type ReactNode } from "react";
 
@@ -31,13 +32,34 @@ export function NextActionCard({
       role="note"
       data-next-action=""
       className={cn(
-        "my-2 rounded-lg border px-3 py-2 [&>:first-child]:mt-0 [&>:last-child]:mb-0",
-        forYou
-          ? "border-primary/40 bg-primary/8 [&_:is(h1,h2,h3,h4,h5,h6)]:text-primary"
-          : "border-border bg-muted/40",
+        "my-3 rounded-e-md border-s-2 py-2 ps-3 pe-3",
+        forYou ? "border-primary bg-primary/6" : "border-muted-foreground/40 bg-muted/30",
       )}
     >
-      {children}
+      <div
+        data-thread-find-ignore="true"
+        className={cn(
+          "flex items-center gap-1.5 text-xs font-medium",
+          forYou ? "text-primary" : "text-muted-foreground",
+        )}
+      >
+        <LightbulbIcon aria-hidden className="size-3.5 shrink-0" />
+        <span>{gt`Next`}</span>
+        {next.owner ? (
+          <span
+            className={cn(
+              "rounded-full px-1.5 py-px text-2xs font-medium",
+              forYou ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
+            )}
+          >
+            {next.owner}
+          </span>
+        ) : null}
+      </div>
+      {/* The agent's own "💡 Next (owner)" heading is replaced by the header row above. */}
+      <div className="mt-1 [&>:first-child]:mt-0 [&>:is(h1,h2,h3,h4,h5,h6)]:hidden [&>:last-child]:mb-0 [&_p]:my-1">
+        {children}
+      </div>
       {target && next.keywords.length > 0 ? (
         <div className="mt-2 flex flex-wrap gap-1.5" data-thread-find-ignore="true">
           {next.keywords.map((keyword) => (
