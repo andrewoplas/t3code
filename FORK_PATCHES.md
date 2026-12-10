@@ -22,3 +22,11 @@ Every card section has a header that shows or hides it. Summary draws its own he
 - New file: `apps/web/src/components/chat/ThreadDetailsCollapsible.tsx`.
 - Touch point: `ThreadDetailsBlocks.tsx`, where each unit's content is wrapped in `<ThreadDetailsCollapsible>`, plus one import.
 - i18n: `f34eb6a7e4485ad2`, `8350e66272738e8f`, `25ef2167ada3b652` and `643a4e5e7965e0ff`, inserted after `"41b2d6f82bac02d8"`.
+
+## Chief board and summary facts
+
+A thread whose group has the same name as its title (a chief such as "🐞 Chief Bug Officer") shows a **Threads** board above Summary. It lists the group's other threads: needs you, working, open, then settled (hidden behind a toggle). Summary blocks can also carry a `facts:` list (`- Label: value`), which renders as key/value rows.
+
+- New files in `apps/web/src/components/chat/`: `ThreadDetailsChiefBoard.tsx`, `chiefBoard.logic.ts`, `chiefBoard.logic.test.ts`.
+- Touch point: `ThreadDetailsPanel.tsx`, where the `summary:` block renders the board and the Summary together.
+- i18n: 8 keys inserted after `"643a4e5e7965e0ff"`.

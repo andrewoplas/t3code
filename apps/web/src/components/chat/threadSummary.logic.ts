@@ -1,5 +1,6 @@
 // Fork-only. The agent ends a reply with `<!-- t3-summary ... -->` holding `summary:`, `status:`,
-// `next: owner | action` and a `steps:` list of `- done|doing|todo: text`. Chat markdown renders
+// `next: owner | action`, a `steps:` list of `- done|doing|todo: text` and an optional `facts:`
+// list of `- Label: value`. Chat markdown renders
 // HTML comments invisibly, so the block shows only in the Summary section.
 
 export type ThreadSummaryStatus = "working" | "blocked" | "done" | "paused";
@@ -15,6 +16,7 @@ export interface ThreadSummary {
   readonly status: ThreadSummaryStatus | null;
   readonly next: { readonly owner: string | null; readonly action: string } | null;
   readonly steps: ReadonlyArray<ThreadSummaryStep>;
+  readonly facts: ReadonlyArray<{ readonly label: string; readonly value: string }>;
 }
 
 // A block starts its own line; one shown as an example inside code is not the agent's summary.
@@ -59,10 +61,17 @@ export function parseThreadSummary(text: string): ThreadSummary | null {
   let status: ThreadSummaryStatus | null = null;
   let next: ThreadSummary["next"] = null;
   const steps: ThreadSummaryStep[] = [];
+  const facts: { label: string; value: string }[] = [];
+  let list: "steps" | "facts" = "steps";
 
   for (const raw of body.split("\n")) {
     const line = raw.trim();
     if (line.length === 0) continue;
+    if (/^[-*]\s/.test(line) && list === "facts") {
+      const fact = /^[-*]\s+([^:]+?)\s*:\s*(.+)$/.exec(line);
+      if (fact && facts.length < MAX_STEPS) facts.push({ label: fact[1]!, value: fact[2]!.trim() });
+      continue;
+    }
     if (/^[-*]\s/.test(line)) {
       const item = line.slice(1).trim();
       // "done: Audited ticket"; any other prefix, as in "Patched: otp.ts", is part of the text.
@@ -79,6 +88,12 @@ export function parseThreadSummary(text: string): ThreadSummary | null {
     if (!field) continue;
     const value = field[2]!.trim();
     switch (field[1]!.toLowerCase()) {
+      case "steps":
+        list = "steps";
+        break;
+      case "facts":
+        list = "facts";
+        break;
       case "summary":
         summary = value.length > 0 ? value : null;
         break;
@@ -95,9 +110,13 @@ export function parseThreadSummary(text: string): ThreadSummary | null {
     }
   }
 
-  return summary === null && status === null && next === null && steps.length === 0
+  return summary === null &&
+    status === null &&
+    next === null &&
+    steps.length === 0 &&
+    facts.length === 0
     ? null
-    : { summary, status, next, steps };
+    : { summary, status, next, steps, facts };
 }
 
 interface SummaryCandidate {
