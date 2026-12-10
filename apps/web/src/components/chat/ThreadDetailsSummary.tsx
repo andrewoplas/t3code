@@ -1,0 +1,166 @@
+// Fork-only: shows the summary block the agent leaves in its replies; see threadSummary.logic.ts.
+import type { ScopedThreadRef } from "@t3tools/contracts";
+import { useAtomValue } from "@effect/atom-react";
+import { Atom } from "effect/reactivity";
+import { CheckIcon, CircleDotIcon, CircleIcon } from "lucide-react";
+import { msg, useGT, useMessages, type Msg } from "gt-react";
+
+import { cn } from "../../lib/utils";
+import { environmentThreadDetails } from "../../state/threads";
+import { Badge } from "../ui/badge";
+import { ThreadDetailsSection } from "./ThreadDetailsSection";
+import {
+  latestThreadSummary,
+  type ThreadSummary,
+  type ThreadSummaryStatus,
+  type ThreadSummaryStepState,
+} from "./threadSummary.logic";
+
+const STATUS = {
+  working: { label: msg({ context: "agent summary status" })`Working`, variant: "warning" },
+  blocked: { label: msg({ context: "agent summary status" })`Needs you`, variant: "error" },
+  done: { label: msg({ context: "agent summary status" })`Done`, variant: "success" },
+  paused: { label: msg({ context: "agent summary status" })`Paused`, variant: "secondary" },
+} satisfies Record<
+  ThreadSummaryStatus,
+  { label: string | Msg; variant: "warning" | "error" | "success" | "secondary" }
+>;
+
+const STEP_LABEL = {
+  done: msg({ context: "agent summary step" })`Done`,
+  doing: msg({ context: "agent summary step" })`In progress`,
+  todo: msg({ context: "agent summary step" })`To do`,
+} satisfies Record<ThreadSummaryStepState, string | Msg>;
+
+// The full items move with every streamed token, but a finished message keeps its object, so
+// each one is parsed once and the card re-renders only when a new summary lands.
+const parsedMessages = new WeakMap<object, ThreadSummary | null>();
+const threadSummaryAtomFamily = Atom.family((key: string) => {
+  const [environmentId, threadId] = key.split("\u0000") as [string, string];
+  const ref = { environmentId, threadId } as ScopedThreadRef;
+  return Atom.make((get) => {
+    const items = get(environmentThreadDetails.visibleTurnItemsAtom(ref));
+    for (let index = items.length - 1; index >= 0; index--) {
+      const item = items[index]!.item;
+      if (item.type !== "assistant_message" || item.status !== "completed") continue;
+      let summary = parsedMessages.get(item);
+      if (summary === undefined) {
+        summary = latestThreadSummary([{ item }]);
+        parsedMessages.set(item, summary);
+      }
+      if (summary) return summary;
+    }
+    return null;
+  }).pipe(Atom.setIdleTTL(0), Atom.withLabel(`fork-thread-summary:${key}`));
+});
+
+export function ThreadDetailsSummary({
+  threadRef,
+  compact,
+}: {
+  readonly threadRef: ScopedThreadRef;
+  readonly compact: boolean;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const summary = useAtomValue(
+    threadSummaryAtomFamily(`${threadRef.environmentId}\u0000${threadRef.threadId}`),
+  );
+  if (summary === null) return null;
+
+  const status = summary.status ? STATUS[summary.status] : null;
+  const badge = status ? (
+    <Badge size="sm" variant={status.variant}>
+      {m(status.label)}
+    </Badge>
+  ) : null;
+  const done = summary.steps.filter((step) => step.state === "done").length;
+
+  if (compact) {
+    return (
+      <ThreadDetailsSection
+        headingId="thread-details-summary-heading"
+        title={gt`Summary`}
+        showHeading={false}
+        data-thread-details-compact-rows
+      >
+        <div className="flex h-6 min-w-0 items-center gap-2 px-2.5 text-xs">
+          <span className="min-w-0 flex-1 truncate text-foreground/80">
+            {summary.summary ?? summary.next?.action ?? gt`Summary`}
+          </span>
+          {badge}
+        </div>
+      </ThreadDetailsSection>
+    );
+  }
+
+  return (
+    <ThreadDetailsSection
+      headingId="thread-details-summary-heading"
+      title={gt`Summary`}
+      actions={badge}
+    >
+      <div className="flex flex-col gap-2 px-2.5 text-xs">
+        {summary.summary ? (
+          <p className="wrap-anywhere text-foreground/90">{summary.summary}</p>
+        ) : null}
+        {summary.next ? (
+          <p className="wrap-anywhere text-muted-foreground">
+            <span className="font-medium text-foreground/80">
+              {summary.next.owner ? gt`Next (${{ owner: summary.next.owner }})` : gt`Next`}
+            </span>{" "}
+            {summary.next.action}
+          </p>
+        ) : null}
+        {summary.steps.length > 0 ? (
+          <div className="flex flex-col">
+            <div className="flex items-center justify-between py-1 text-2xs text-muted-foreground">
+              <span>{gt`Steps`}</span>
+              <span className="tabular-nums">
+                {done}/{summary.steps.length}
+              </span>
+            </div>
+            <ul className="flex max-h-56 flex-col overflow-y-auto">
+              {summary.steps.map((step) => (
+                <li key={step.text} className="flex min-w-0 items-start gap-2 py-1">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "flex h-4 shrink-0 items-center [&>svg]:size-3.5",
+                      step.state === "done"
+                        ? "text-success"
+                        : step.state === "doing"
+                          ? "text-primary"
+                          : "text-muted-foreground/40",
+                    )}
+                  >
+                    {step.state === "done" ? (
+                      <CheckIcon />
+                    ) : step.state === "doing" ? (
+                      <CircleDotIcon />
+                    ) : (
+                      <CircleIcon />
+                    )}
+                  </span>
+                  <span
+                    className={cn(
+                      "min-w-0 flex-1 wrap-anywhere",
+                      step.state === "done"
+                        ? "text-muted-foreground/70"
+                        : step.state === "doing"
+                          ? "text-foreground/90"
+                          : "text-muted-foreground",
+                    )}
+                  >
+                    <span className="sr-only">{m(STEP_LABEL[step.state])}: </span>
+                    {step.text}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+    </ThreadDetailsSection>
+  );
+}

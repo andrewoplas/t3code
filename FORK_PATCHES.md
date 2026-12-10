@@ -1,0 +1,16 @@
+# Fork patches
+
+This fork runs as a custom frontend for the installed T3 Code desktop app (`docs/user/custom-frontends.md`). Keep the branch based on the release tag that matches the installed version.
+
+When updating, follow "Keep your fork up to date" in that guide. For conflicts in `apps/web/src/i18n/translations/*.json`, take upstream's file and re-insert the fork keys listed below. Don't run `i18n:generate`, because it reorders every catalog.
+
+## Agent summary (Thread details → Summary)
+
+The agent ends each reply with a hidden `<!-- t3-summary ... -->` block, and the Thread details card shows the latest one. It's frontend-only.
+
+- New files in `apps/web/src/components/chat/`: `ThreadDetailsSummary.tsx`, `threadSummary.logic.ts`, `threadSummary.logic.test.ts`.
+- Touch points:
+  - `threadDetailsItems.ts`: a `summary` entry in `THREAD_DETAILS_ITEMS` and in `THREAD_DETAILS_BLOCKS`.
+  - `ThreadDetailsPanel.tsx`: one import and a `summary:` entry in `blocks`.
+  - `threadDetailsItems.test.ts`: the default order starts with `summary`.
+- i18n: 11 keys inserted after `"1cbc8b5db51b4c77"` in every catalog: `bdaf4441e16700cb`, `84ec6d04f0752f9d`, `36065b0ca418e69c`, `cfaf6ac0319d5e3a`, `fdda83fe3d1f946b`, `c2ac7c1578f73bd0`, `3fba3c28d2bfd86e`, `797d283146611709`, `5eb8c8980296dbfb`, `e04f13145dc71ca0`, `41b2d6f82bac02d8`.
