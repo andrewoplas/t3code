@@ -2192,7 +2192,10 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
         case "table":
           return true;
         case "blockquote":
-          return GITHUB_ALERT_PRESENTATIONS[String(node.properties.dataAlert ?? "")] !== undefined;
+          return (
+            GITHUB_ALERT_PRESENTATIONS[String(node.properties.dataAlert ?? "")] !== undefined ||
+            parseNextBlockquote(node) !== null // fork-only: Next card
+          );
         case "div":
           return artifactTemplateFromHastProperties(node.properties) !== null;
         case "input":

@@ -37,6 +37,6 @@ An agent's `💡 Next (owner)` blockquote renders as a tinted card, accented whe
 
 - New files in `apps/web/src/components/chat/`: `NextActionCard.tsx`, `nextActionContext.ts`, `nextAction.logic.ts`, `nextAction.logic.test.ts`.
 - Touch points:
-  - `ChatMarkdown.tsx`: two imports and two lines at the top of the `blockquote` renderer.
+  - `ChatMarkdown.tsx`: two imports, two lines at the top of the `blockquote` renderer, and the `blockquote` case of `isIsland` (Next blockquotes must render through React, not as static HTML).
   - `TimelineAssistantRows.tsx`: one import, a `useIsLatestReply` line, and `<NextActionContext>` around the assistant row's `ChatMarkdown`.
 - i18n: `be57d31c00297a03`, inserted after `"643a4e5e7965e0ff"`.
