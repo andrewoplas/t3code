@@ -28,6 +28,7 @@ describe("parseThreadSummary", () => {
         { state: "doing", text: "Running tests" },
         { state: "todo", text: "Open the PR" },
       ],
+      facts: [],
     });
   });
 
@@ -76,6 +77,17 @@ describe("parseThreadSummary", () => {
       { state: "done", text: "Patched: otp.ts" },
       { state: "done", text: "Real" },
     ]);
+  });
+
+  it("reads facts after a facts heading and steps after a steps heading", () => {
+    const summary = parseThreadSummary(
+      "<!-- t3-summary\nfacts:\n- Last sync: 12:10, clean\n- Failure streak: 0\nsteps:\n- done: Synced\n-->",
+    );
+    expect(summary?.facts).toEqual([
+      { label: "Last sync", value: "12:10, clean" },
+      { label: "Failure streak", value: "0" },
+    ]);
+    expect(summary?.steps).toEqual([{ state: "done", text: "Synced" }]);
   });
 
   it("caps the step list", () => {
