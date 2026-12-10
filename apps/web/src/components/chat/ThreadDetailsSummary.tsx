@@ -129,11 +129,11 @@ export function ThreadDetailsSummary({
           </p>
         ) : null}
         {summary.facts.length > 0 ? (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+          <dl className="flex flex-col gap-1.5">
             {summary.facts.map((fact) => (
-              <div key={fact.label} className="contents">
-                <dt className="text-muted-foreground">{fact.label}</dt>
-                <dd className="min-w-0 wrap-anywhere text-foreground/90">{fact.value}</dd>
+              <div key={fact.label} className="min-w-0">
+                <dt className="text-2xs text-muted-foreground">{fact.label}</dt>
+                <dd className="wrap-anywhere text-foreground/90">{fact.value}</dd>
               </div>
             ))}
           </dl>
