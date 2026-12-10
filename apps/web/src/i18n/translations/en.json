@@ -10505,6 +10505,8 @@
   "5eb8c8980296dbfb": "Next",
   "e04f13145dc71ca0": "Steps",
   "41b2d6f82bac02d8": "Agent summary",
+  "f34eb6a7e4485ad2": ["Collapse ", ["section"]],
+  "8350e66272738e8f": ["Expand ", ["section"]],
   "9f6da3c4955bdd3a": "Pending",
   "8e87a705b94895b2": "Running",
   "923f23c203c37117": "Tasks",

@@ -18,6 +18,7 @@ import { createPortal } from "react-dom";
 import { updateClientSettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
+import { ThreadDetailsCollapsible } from "./ThreadDetailsCollapsible";
 import { THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS } from "./threadDetailsPanelStyles";
 import {
   moveThreadDetailsBlock,
@@ -176,18 +177,23 @@ export function ThreadDetailsBlocks(props: {
                     "border-border/65 [[data-thread-details-unit]:has([data-thread-details-block]:not(:empty))~&]:border-t",
                 )}
               >
-                {group === null ? (
-                  rows
-                ) : (
-                  <ThreadDetailsSection
-                    headingId={`thread-details-${run[0]!.id}-group-heading`}
-                    title={groupTitles[group]}
-                    showHeading={false}
-                    separated={false}
-                  >
-                    <div className="flex flex-col">{rows}</div>
-                  </ThreadDetailsSection>
-                )}
+                <ThreadDetailsCollapsible
+                  id={group ?? run[0]!.id}
+                  title={group === null ? m(run[0]!.label) : groupTitles[group]}
+                >
+                  {group === null ? (
+                    rows
+                  ) : (
+                    <ThreadDetailsSection
+                      headingId={`thread-details-${run[0]!.id}-group-heading`}
+                      title={groupTitles[group]}
+                      showHeading={false}
+                      separated={false}
+                    >
+                      <div className="flex flex-col">{rows}</div>
+                    </ThreadDetailsSection>
+                  )}
+                </ThreadDetailsCollapsible>
               </div>
             );
           })}
