@@ -113,7 +113,11 @@ export function ThreadDetailsSummary({
         aria-expanded={open}
         aria-label={open ? gt`Collapse summary` : gt`Expand summary`}
         onClick={toggle}
-        className="mb-1 flex h-8 w-full min-w-0 items-center gap-1.5 px-2 text-left text-2xs font-medium text-muted-foreground select-none hover:text-foreground"
+        // The section's own padding is pulled back, so a collapsed header lines up with the card's other rows.
+        className={cn(
+          "-mt-2 flex h-8 w-full min-w-0 items-center gap-1.5 px-2 text-left text-2xs font-medium text-muted-foreground select-none hover:text-foreground",
+          open ? "mb-1" : "-mb-2.5",
+        )}
       >
         <ChevronRightIcon
           aria-hidden
