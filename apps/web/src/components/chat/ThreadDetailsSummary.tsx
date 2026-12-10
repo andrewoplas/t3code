@@ -65,6 +65,7 @@ export function ThreadDetailsSummary({
   const gt = useGT();
   const m = useMessages();
   const [open, toggle] = useSectionOpen("summary", true);
+  const [stepsOpen, toggleSteps] = useSectionOpen("summarySteps", false);
   const summary = useAtomValue(
     threadSummaryAtomFamily(`${threadRef.environmentId}\u0000${threadRef.threadId}`),
   );
@@ -77,6 +78,11 @@ export function ThreadDetailsSummary({
     </Badge>
   ) : null;
   const done = summary.steps.filter((step) => step.state === "done").length;
+  // Collapsed, the list keeps only the step in progress, else the next one to do.
+  const current =
+    summary.steps.find((step) => step.state === "doing") ??
+    summary.steps.find((step) => step.state === "todo");
+  const shownSteps = stepsOpen ? summary.steps : current ? [current] : [];
 
   if (compact) {
     return (
@@ -140,14 +146,36 @@ export function ThreadDetailsSummary({
         ) : null}
         {summary.steps.length > 0 ? (
           <div className="flex flex-col">
-            <div className="flex items-center justify-between py-1 text-2xs text-muted-foreground">
-              <span>{gt`Steps`}</span>
-              <span className="tabular-nums">
+            <button
+              type="button"
+              aria-expanded={stepsOpen}
+              aria-label={
+                stepsOpen
+                  ? gt`Collapse steps, ${{ done }} of ${{ total: summary.steps.length }} done`
+                  : gt`Expand steps, ${{ done }} of ${{ total: summary.steps.length }} done`
+              }
+              onClick={toggleSteps}
+              className="flex items-center gap-1 py-1 text-left text-2xs text-muted-foreground select-none hover:text-foreground"
+            >
+              <ChevronRightIcon
+                aria-hidden
+                className={cn("size-3 shrink-0 transition-transform", stepsOpen && "rotate-90")}
+              />
+              <span className="flex-1">{gt`Steps`}</span>
+              <span
+                className={cn(
+                  "tabular-nums",
+                  done === summary.steps.length && "text-success-foreground",
+                )}
+              >
                 {done}/{summary.steps.length}
               </span>
-            </div>
+            </button>
+            {!stepsOpen && !current ? (
+              <p className="py-1 text-muted-foreground/60">{gt`All done`}</p>
+            ) : null}
             <ul className="flex max-h-56 flex-col overflow-y-auto">
-              {summary.steps.map((step) => (
+              {shownSteps.map((step) => (
                 <li key={step.text} className="flex min-w-0 items-start gap-2 py-1">
                   <span
                     aria-hidden
