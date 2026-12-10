@@ -33,7 +33,7 @@ A thread whose group has the same name as its title (a chief such as "🐞 Chief
 
 ## Next action card
 
-An agent's `💡 Next (owner)` blockquote renders as a tinted card, accented when the next step is yours. On the thread's latest reply, its short `code` reply keywords become buttons that send that keyword as your message; a keyword followed by "(recommended)" gets the primary style.
+An agent's `💡 Next (owner)` blockquote renders as a slim callout (left accent bar, a 💡 Next header with an owner pill, the agent's own heading hidden), accented when the next step is yours. On the thread's latest reply, its short `code` reply keywords become buttons that send that keyword as your message; a keyword followed by "(recommended)" gets the primary style.
 
 - New files in `apps/web/src/components/chat/`: `NextActionCard.tsx`, `nextActionContext.ts`, `nextAction.logic.ts`, `nextAction.logic.test.ts`.
 - Touch points:
