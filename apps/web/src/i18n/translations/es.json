@@ -10666,6 +10666,8 @@
   "8350e66272738e8f": ["Expand ", ["section"]],
   "25ef2167ada3b652": "Collapse summary",
   "643a4e5e7965e0ff": "Expand summary",
+  "4d6e6785bbe7b3f5": ["Collapse steps, ", ["done"], " of ", ["total"], " done"],
+  "eb7f4694b0848393": ["Expand steps, ", ["done"], " of ", ["total"], " done"],
   "be57d31c00297a03": ["Reply ", ["keyword"]],
   "173f0e485f5d6223": "Collapse threads",
   "d49632e623fbb971": "Expand threads",
