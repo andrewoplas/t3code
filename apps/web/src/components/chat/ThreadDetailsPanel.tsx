@@ -33,6 +33,7 @@ import {
 import { ThreadDetailsTasks } from "./ThreadDetailsTasks";
 import { ThreadDetailsSummary } from "./ThreadDetailsSummary";
 import { ThreadDetailsChiefBoard } from "./ThreadDetailsChiefBoard";
+import { ThreadDetailsReferences } from "./ThreadDetailsReferences";
 import type { TaskListPlan } from "../../session-logic";
 import { ThreadDetailsItemsMenuItems } from "./ThreadDetailsItemsMenu";
 import {
@@ -210,6 +211,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
             <>
               <ThreadDetailsChiefBoard threadRef={activeThreadRef} />
               <ThreadDetailsSummary threadRef={activeThreadRef} compact={density !== "full"} />
+              {density === "full" ? <ThreadDetailsReferences threadRef={activeThreadRef} /> : null}
             </>
           ) : null,
           environment: show.environment ? (
