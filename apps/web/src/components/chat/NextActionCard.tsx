@@ -1,47 +1,12 @@
 // Fork-only: draws an agent's "💡 Next (owner)" blockquote as a card, with its reply keywords as
 // buttons on the thread's latest reply.
-import type { ScopedThreadRef } from "@t3tools/contracts";
-import { useAtomValue } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
 import { useGT } from "gt-react";
-import { createContext, use, useState, type ReactNode } from "react";
+import { use, useState, type ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
-import { environmentThreadDetails } from "../../state/threads";
 import { Button } from "../ui/button";
 import type { NextAction } from "./nextAction.logic";
-
-interface NextActionTarget {
-  readonly send: (text: string) => Promise<void>;
-}
-
-/** Set only around the latest reply, so older Next cards show no buttons. */
-export const NextActionContext = createContext<NextActionTarget | null>(null);
-
-// The thread's last message, when it is a finished reply: a newer message from you hides buttons.
-const latestReplyAtomFamily = Atom.family((key: string) => {
-  const [environmentId, threadId] = key.split("\u0000") as [string, string];
-  const ref = { environmentId, threadId } as ScopedThreadRef;
-  return Atom.make((get) => {
-    const items = get(environmentThreadDetails.quietVisibleTurnItemsAtom(ref));
-    for (let index = items.length - 1; index >= 0; index--) {
-      const item = items[index]!.item;
-      if (item.type === "user_message") return null;
-      if (item.type === "assistant_message") return item.status === "completed" ? item.id : null;
-    }
-    return null;
-  }).pipe(Atom.setIdleTTL(0), Atom.withLabel(`fork-latest-reply:${key}`));
-});
-const NO_REPLY = Atom.make<string | null>(null);
-
-export function useIsLatestReply(threadRef: ScopedThreadRef | null, itemId: string | undefined) {
-  const latest = useAtomValue(
-    threadRef
-      ? latestReplyAtomFamily(`${threadRef.environmentId}\u0000${threadRef.threadId}`)
-      : NO_REPLY,
-  );
-  return itemId !== undefined && latest === itemId;
-}
+import { NextActionContext } from "./nextActionContext";
 
 export function NextActionCard({
   next,
