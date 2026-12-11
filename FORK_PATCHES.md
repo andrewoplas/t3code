@@ -51,8 +51,13 @@ A **References** section under Summary lists the thread's tickets, pull requests
 
 ## Need you in the sidebar
 
-Portfolio Bar's **Need you** list sits at the foot of the sidebar, above the footer icons. It reads `~/Documents/Knowledge/Portfolio/glance.json`, which the Portfolio map job rewrites every 15 minutes, through the local T3 server's `projects.readFile`. That call reads any absolute or `~/` host path for a full-access session, so the widget needs no extra process. It rereads every minute and on window focus. Chat rows open their thread in place, and other rows open their link. It stays hidden wherever the file doesn't exist.
+A **Need you** pill at the foot of the sidebar, above the footer icons, shows Portfolio's count and opens Portfolio Bar's own panel in a popup.
+
+- The count comes from `~/Documents/Knowledge/Portfolio/glance.json`, and the popup shows `glance.html` from the same folder. The Portfolio map job rewrites both every 15 minutes. Both are read through the local T3 server's `projects.readFile`, which serves absolute and `~/` host paths to a full-access session.
+- The page runs in a `sandbox="allow-scripts"` blob frame. `framePortfolioPanel` injects a bridge that turns the page's `webkit.messageHandlers` calls, link clicks and `portfolio://` navigations into `postMessage` calls. Chat links open their thread in place and web links open outside.
+- Controls only the menu bar app can serve are hidden or do nothing: refresh, usage, "Open full map", dismiss, Jira moves and stopping servers.
+- The pill stays hidden wherever the files don't exist.
 
 - New files in `apps/web/src/components/sidebar/`: `SidebarPortfolio.tsx`, `portfolioGlance.logic.ts`, `portfolioGlance.logic.test.ts`.
 - Touch point: `Sidebar.tsx`, with one import and `<SidebarPortfolio />` between `</SidebarContent>` and `<SidebarChromeFooter />`.
-- i18n: 7 keys inserted after `"643a4e5e7965e0ff"`.
+- i18n: 3 keys ("Need you", "Nothing needs you", "Portfolio") inserted after `"643a4e5e7965e0ff"`.
