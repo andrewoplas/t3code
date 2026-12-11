@@ -51,13 +51,13 @@ A **References** section under Summary lists the thread's tickets, pull requests
 
 ## Need you in the sidebar
 
-A **Need you** pill at the foot of the sidebar, above the footer icons, shows Portfolio's count and opens Portfolio Bar's own panel in a popup.
+A **Need you** row at the foot of the sidebar, above the footer icons, shows Portfolio's count and opens a dashboard popup: four count tiles (Need you, Out of sync, Open PRs, Working), then a Need you list beside Pull requests, Out of sync and Working panels.
 
-- The count comes from `~/Documents/Knowledge/Portfolio/glance.json`, and the popup shows `glance.html` from the same folder. The Portfolio map job rewrites both every 15 minutes. Both are read through the local T3 server's `projects.readFile`, which serves absolute and `~/` host paths to a full-access session.
-- The page runs in a `sandbox="allow-scripts"` blob frame. `framePortfolioPanel` injects a bridge that turns the page's `webkit.messageHandlers` calls, link clicks and `portfolio://` navigations into `postMessage` calls. Chat links open their thread in place and web links open outside.
-- Controls only the menu bar app can serve are hidden or do nothing: refresh, usage, "Open full map", dismiss, Jira moves and stopping servers.
-- The pill stays hidden wherever the files don't exist.
+- The data is `~/Documents/Knowledge/Portfolio/dashboard.json`, which the Portfolio map job in `agent-skills` (`dashboard()` in `scripts/portfolio_map.py`) rewrites every 15 minutes. It's read through the local T3 server's `projects.readFile`, which serves absolute and `~/` host paths to a full-access session, every minute and on window focus.
+- Chat rows open their thread in place. Emails, pull requests and tickets open in the browser.
+- Dismissing, Jira moves and refresh stay in the menu bar app.
+- The row stays hidden wherever the file doesn't exist.
 
 - New files in `apps/web/src/components/sidebar/`: `SidebarPortfolio.tsx`, `portfolioGlance.logic.ts`, `portfolioGlance.logic.test.ts`.
 - Touch point: `Sidebar.tsx`, with one import and `<SidebarPortfolio />` between `</SidebarContent>` and `<SidebarChromeFooter />`.
-- i18n: 3 keys ("Need you", "Nothing needs you", "Portfolio") inserted after `"643a4e5e7965e0ff"`.
+- i18n: 16 keys inserted after `"643a4e5e7965e0ff"`.
