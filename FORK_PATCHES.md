@@ -48,3 +48,11 @@ A **References** section under Summary lists the thread's tickets, pull requests
 - New files in `apps/web/src/components/chat/`: `ThreadDetailsReferences.tsx`, `threadReferences.logic.ts`, `threadReferences.logic.test.ts`.
 - Touch point: `ThreadDetailsPanel.tsx`, where the `summary:` block also renders `<ThreadDetailsReferences>` in the full-density card.
 - i18n: 4 keys inserted after `"643a4e5e7965e0ff"`.
+
+## Need you in the sidebar
+
+Portfolio Bar's **Need you** list sits at the foot of the sidebar, above the footer icons. It reads `~/Documents/Knowledge/Portfolio/glance.json`, which the Portfolio map job rewrites every 15 minutes, through the local T3 server's `projects.readFile`. That call reads any absolute or `~/` host path for a full-access session, so the widget needs no extra process. It rereads every minute and on window focus. Chat rows open their thread in place, and other rows open their link. It stays hidden wherever the file doesn't exist.
+
+- New files in `apps/web/src/components/sidebar/`: `SidebarPortfolio.tsx`, `portfolioGlance.logic.ts`, `portfolioGlance.logic.test.ts`.
+- Touch point: `Sidebar.tsx`, with one import and `<SidebarPortfolio />` between `</SidebarContent>` and `<SidebarChromeFooter />`.
+- i18n: 7 keys inserted after `"643a4e5e7965e0ff"`.
