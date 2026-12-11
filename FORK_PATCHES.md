@@ -47,6 +47,7 @@ A **References** section under Summary lists the thread's tickets, pull requests
 
 - New files in `apps/web/src/components/chat/`: `ThreadDetailsReferences.tsx`, `threadReferences.logic.ts`, `threadReferences.logic.test.ts`.
 - Touch point: `ThreadDetailsPanel.tsx`, where the `summary:` block also renders `<ThreadDetailsReferences>` in the full-density card.
+- Brand logos: `referenceBrandLogos.ts` (with a test) matches a link's address to Jira, Confluence, Bitbucket, GitHub, GitLab, Figma, Google Docs, Sheets and Drive, Linear, Notion, Vercel, Sentry or Loom. It holds their Simple Icons paths (CC0) copied from `simple-icons@16.39.0`, so no dependency is added. Other links keep the icon for their kind.
 - i18n: 4 keys inserted after `"643a4e5e7965e0ff"`.
 
 ## Need you in the sidebar
