@@ -17,6 +17,7 @@ import { cn } from "../../lib/utils";
 import { useQuietThreadShell } from "../../state/entities";
 import { environmentThreadDetails } from "../../state/threads";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
+import { BRAND_LOGOS, referenceBrand } from "./referenceBrandLogos";
 import { useSectionOpen } from "./ThreadDetailsCollapsible";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { extractUrls, mergeReferences, type ThreadReferenceKind } from "./threadReferences.logic";
@@ -95,6 +96,8 @@ export function ThreadDetailsReferences({ threadRef }: { readonly threadRef: Sco
       <ul className={cn("flex flex-col text-xs", !open && "hidden")}>
         {shown.map((reference) => {
           const Icon = ICONS[reference.kind];
+          const brand = referenceBrand(reference.url);
+          const logo = brand ? BRAND_LOGOS[brand] : null;
           return (
             <li key={reference.url}>
               <a
@@ -103,7 +106,19 @@ export function ThreadDetailsReferences({ threadRef }: { readonly threadRef: Sco
                 rel="noreferrer"
                 className="flex min-w-0 items-center gap-2 rounded-md px-2.5 py-1 hover:bg-accent/50"
               >
-                <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                {logo ? (
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    className={cn("size-3.5 shrink-0", !logo.color && "text-foreground/80")}
+                    style={logo.color ? { color: logo.color } : undefined}
+                  >
+                    <path d={logo.path} />
+                  </svg>
+                ) : (
+                  <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                )}
                 <span
                   className={cn(
                     "text-foreground/90",
