@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { parsePortfolioGlance, plainText, threadFromUrl } from "./portfolioGlance.logic";
+import {
+  framePortfolioPanel,
+  parsePortfolioGlance,
+  plainText,
+  threadFromUrl,
+} from "./portfolioGlance.logic";
 
 const GLANCE = JSON.stringify({
   need: 3,
@@ -64,5 +69,20 @@ describe("helpers", () => {
     expect(threadFromUrl("https://example.com")).toBeNull();
     expect(threadFromUrl(null)).toBeNull();
     expect(threadFromUrl("t3code://threads/e/t")).toEqual({ environmentId: "e", threadId: "t" });
+  });
+});
+
+describe("framePortfolioPanel", () => {
+  it("puts the bridge first in the head and reroutes native navigations", () => {
+    const framed = framePortfolioPanel(
+      '<!doctype html><html><head><meta charset="utf-8"><script>location.href = "portfolio://stop?pid=1";</script></head><body></body></html>',
+    );
+    expect(framed.indexOf("portfolioPanel")).toBeLessThan(framed.indexOf("<meta"));
+    expect(framed).toContain('window.__t3open = "portfolio://stop?pid=1"');
+    expect(framed).not.toContain("location.href = ");
+  });
+
+  it("still frames a page without a head", () => {
+    expect(framePortfolioPanel("<p>hi</p>").endsWith("<p>hi</p>")).toBe(true);
   });
 });
