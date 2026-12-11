@@ -23,6 +23,27 @@ export interface PortfolioGlance {
 }
 
 export const PORTFOLIO_GLANCE_PATH = "~/Documents/Knowledge/Portfolio/glance.json";
+/** The menu bar panel's own page: self-contained, with its data inlined. */
+export const PORTFOLIO_PANEL_PATH = "~/Documents/Knowledge/Portfolio/glance.html";
+
+// Runs first inside the frame. The page talks to Portfolio Bar through `webkit.messageHandlers`
+// and `portfolio://` navigations; here both become messages to the sidebar. Controls that only
+// the menu bar app can serve are hidden.
+const PANEL_BRIDGE = `<script>(()=>{const post=m=>parent.postMessage({portfolioPanel:m},"*");
+window.webkit={messageHandlers:{portfolio:{postMessage:post}}};
+Object.defineProperty(window,"__t3open",{set:v=>post({open:String(v)})});
+addEventListener("click",e=>{const a=e.target instanceof Element?e.target.closest("a[href]"):null;
+if(!a)return;e.preventDefault();post({open:a.getAttribute("href")});},true);})();</script>
+<style>#refresh,#usageBtn,footer a[href^="portfolio://"]{display:none!important}</style>`;
+
+/** The panel page, ready for a sandboxed frame. */
+export function framePortfolioPanel(html: string): string {
+  const page = html.replaceAll("location.href = ", "window.__t3open = ");
+  const head = /<head[^>]*>/i.exec(page);
+  if (!head) return PANEL_BRIDGE + page;
+  const at = head.index + head[0].length;
+  return page.slice(0, at) + PANEL_BRIDGE + page.slice(at);
+}
 
 const KIND_ORDER: Record<PortfolioItemKind, number> = { person: 0, chat: 1, outOfSync: 2 };
 
