@@ -258,6 +258,7 @@ import { copyThreadReference } from "../lib/copyThreadReference";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import { blockConfirmationShortcut, isInsideKeybindingCapture } from "../shortcuts/dispatcher";
 import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
+import { SidebarPortfolio } from "./sidebar/SidebarPortfolio"; // fork-only
 import {
   joinableGroups,
   openThreadGroupDialog,
@@ -4260,6 +4261,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
         </SidebarGroup>
       </SidebarContent>
+      <SidebarPortfolio />
       <SidebarChromeFooter isElectron={isElectron} />
     </SidebarFolderDrop>
   );
