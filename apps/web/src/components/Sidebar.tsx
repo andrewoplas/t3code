@@ -286,6 +286,7 @@ import {
   useComboboxFilter,
 } from "./ui/combobox";
 import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
+import { SidebarPortfolio } from "./sidebar/SidebarPortfolio"; // fork-only
 import {
   joinableGroups,
   openThreadGroupDialog,
@@ -4449,6 +4450,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
         </SidebarGroup>
       </SidebarContent>
+      <SidebarPortfolio />
       <SidebarChromeFooter />
     </SidebarFolderDrop>
   );
