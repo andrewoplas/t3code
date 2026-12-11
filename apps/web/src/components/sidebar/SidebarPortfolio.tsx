@@ -1,4 +1,4 @@
-// Fork-only: a "Need you" row at the foot of the sidebar that opens a dashboard of what the
+// Fork-only: a "Need you" row at the foot of the sidebar that opens a centered dashboard of what the
 // Portfolio map tracks. Its data file is read from this machine through the local T3 server, so
 // the row shows only where that file exists.
 import { useAtomValue } from "@effect/atom-react";
@@ -16,7 +16,7 @@ import { localEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { projectEnvironment } from "../../state/projects";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { Badge } from "../ui/badge";
-import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { Dialog, DialogPopup, DialogTitle, DialogTrigger } from "../ui/dialog";
 import {
   parsePortfolioDashboard,
   PORTFOLIO_DASHBOARD_PATH,
@@ -27,8 +27,8 @@ import {
 } from "./portfolioGlance.logic";
 
 const REFRESH_MS = 60_000;
-const NEED_LIMIT = 6;
-const SIDE_LIMIT = 3;
+const NEED_LIMIT = 8;
+const SIDE_LIMIT = 4;
 
 const TONES = {
   need: "border-destructive/30 bg-destructive/8 text-destructive-foreground",
@@ -122,8 +122,8 @@ export function SidebarPortfolio() {
 
   return (
     <div className="shrink-0 px-2 pb-1">
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger
           render={
             <button
               type="button"
@@ -143,11 +143,12 @@ export function SidebarPortfolio() {
           ) : (
             <span className="font-normal tabular-nums">0</span>
           )}
-        </PopoverTrigger>
-        <PopoverPopup side="right" align="end" sideOffset={12} padding="none">
+        </DialogTrigger>
+        {/* Centered over the whole app, on the dialog's blurred backdrop. */}
+        <DialogPopup className="sm:max-w-5xl">
           <Dashboard board={read.board} readAt={read.at} onOpen={openLink} />
-        </PopoverPopup>
-      </Popover>
+        </DialogPopup>
+      </Dialog>
     </div>
   );
 }
@@ -194,13 +195,13 @@ function Dashboard({
   const pulls = allPulls ? board.pullRequests : board.pullRequests.slice(0, SIDE_LIMIT);
 
   return (
-    <div className="flex max-h-[calc(100vh-2rem)] w-190 max-w-[calc(100vw-2rem)] flex-col gap-3.5 overflow-y-auto p-4">
-      <header className="flex items-end justify-between gap-3">
+    <div className="flex min-h-0 w-full flex-col gap-4 overflow-y-auto p-6">
+      <header className="flex items-end justify-between gap-3 pe-8">
         <div className="min-w-0">
-          <h2 className="text-xl font-semibold tracking-tight">
+          <DialogTitle>
             <span className="text-destructive-foreground tabular-nums">{needCount}</span>{" "}
             {gt`things need you`}
-          </h2>
+          </DialogTitle>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {gt`${{ people: board.pings.length }} from people · ${{ chats: board.need.length }} chats · ${{ flags: board.flags.length }} tickets out of sync`}
           </p>

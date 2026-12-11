@@ -51,7 +51,7 @@ A **References** section under Summary lists the thread's tickets, pull requests
 
 ## Need you in the sidebar
 
-A **Need you** row at the foot of the sidebar, above the footer icons, shows Portfolio's count and opens a dashboard popup: four count tiles (Need you, Out of sync, Open PRs, Working), then a Need you list beside Pull requests, Out of sync and Working panels.
+A **Need you** row at the foot of the sidebar, above the footer icons, shows Portfolio's count and opens a dashboard in a centered dialog over the whole app, on the blurred dialog backdrop: four count tiles (Need you, Out of sync, Open PRs, Working), then a Need you list beside Pull requests, Out of sync and Working panels.
 
 - The data is `~/Documents/Knowledge/Portfolio/dashboard.json`, which the Portfolio map job in `agent-skills` (`dashboard()` in `scripts/portfolio_map.py`) rewrites every 15 minutes. It's read through the local T3 server's `projects.readFile`, which serves absolute and `~/` host paths to a full-access session, every minute and on window focus.
 - Chat rows open their thread in place. Emails, pull requests and tickets open in the browser.
