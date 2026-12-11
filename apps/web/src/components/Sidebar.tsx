@@ -253,6 +253,7 @@ import { blockConfirmationShortcut, isInsideKeybindingCapture } from "../shortcu
 import { Button } from "./ui/button";
 import { SidebarContent, SidebarGroup, SidebarMenuButton, useSidebarMobile } from "./ui/sidebar";
 import { textDirection } from "../textDirection";
+import { SidebarPortfolio } from "./sidebar/SidebarPortfolio"; // fork-only
 import {
   joinableGroups,
   openThreadGroupDialog,
@@ -4456,6 +4457,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
         </SidebarGroup>
       </SidebarContent>
+      <SidebarPortfolio />
       <SidebarChromeFooter isElectron={isElectron} />
     </SidebarFolderDrop>
   );
