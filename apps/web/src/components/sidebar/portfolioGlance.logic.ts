@@ -24,6 +24,9 @@ export interface PortfolioPing {
 }
 
 export interface PortfolioFlag {
+  /** Names this ticket, status and reason together, so a cleared flag returns when either changes. */
+  readonly id: string;
+  readonly project: string;
   readonly key: string;
   readonly url: string | null;
   readonly message: string;
@@ -47,6 +50,8 @@ export interface PortfolioPullRequest {
 export interface PortfolioDashboard {
   /** When the map job wrote the file, in epoch seconds. */
   readonly writtenAt: number;
+  /** The project folder that takes requests for Portfolio Bar, or null when the file names none. */
+  readonly inbox: string | null;
   readonly pings: ReadonlyArray<PortfolioPing>;
   readonly need: ReadonlyArray<PortfolioChat>;
   readonly working: ReadonlyArray<PortfolioChat>;
@@ -93,6 +98,33 @@ export function shortAge(now: number, then: number | null): string {
 /** Pull request titles carry a "[Type][Author]" prefix that says nothing in a list of your own. */
 export function pullRequestLabel(title: string): string {
   return title.replace(/^(?:\[[^\]]*\]\s*)+/, "").trim() || title;
+}
+
+/** Ids Portfolio Bar saves cleared items under. */
+export const pingClearId = (ping: PortfolioPing) => `ping:${ping.id}`;
+
+// A map run already under way when an item is cleared can still write it once more.
+const CLEAR_SETTLE_SECONDS = 120;
+
+/**
+ * The board without the items cleared here, given when each was cleared. Later files leave a
+ * cleared item out by themselves, so one that comes back is new and shows again.
+ */
+export function withoutCleared(
+  board: PortfolioDashboard,
+  cleared: Readonly<Record<string, number>>,
+): PortfolioDashboard {
+  const stays = (id: string) => {
+    const at = cleared[id];
+    return at === undefined || board.writtenAt > at + CLEAR_SETTLE_SECONDS;
+  };
+  return {
+    ...board,
+    pings: board.pings.filter((ping) => stays(pingClearId(ping))),
+    need: board.need.filter((chat) => stays(chat.id)),
+    working: board.working.filter((chat) => stays(chat.id)),
+    flags: board.flags.filter((flag) => stays(flag.id)),
+  };
 }
 
 /** Open pull requests per ticket status, in the order the list first shows each status. */
@@ -160,6 +192,7 @@ export function parsePortfolioDashboard(contents: string): PortfolioDashboard | 
   const logos = logoImages(record.logos);
   return {
     writtenAt,
+    inbox: link(record.inbox),
     pings: records(record.pings).map((ping) => ({
       id: str(ping.id),
       source: str(ping.source),
@@ -174,6 +207,8 @@ export function parsePortfolioDashboard(contents: string): PortfolioDashboard | 
     flags: records(record.flags)
       .filter((flag) => str(flag.key))
       .map((flag) => ({
+        id: str(flag.id),
+        project: str(flag.project),
         key: str(flag.key),
         url: link(flag.url),
         message: text(flag.msg),

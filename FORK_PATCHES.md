@@ -56,12 +56,12 @@ A **Need you** row at the foot of the sidebar, above the footer icons, shows Por
 
 - The data is `~/Documents/Knowledge/Portfolio/dashboard.json`, which the Portfolio map job in `agent-skills` (`dashboard()` in `scripts/portfolio_map.py`) rewrites every 15 minutes. It's read through the local T3 server's `projects.readFile`, which serves absolute and `~/` host paths to a full-access session, every minute and on window focus.
 - Chat rows open their thread in place. Emails, pull requests and tickets open in the browser.
-- Dismissing, Jira moves and refresh stay in the menu bar app.
+- The check on a row clears it, and **Move to QA** moves an out-of-sync ticket. This window can't do either itself, so `portfolioRequests.ts` writes a request file to `.portfolio/requests/` in the folder the data file names as `inbox` (the `agent-skills` checkout, which must be a T3 project, because the server only writes inside known projects). Portfolio Bar watches that folder, does the work, and answers a move in `.portfolio/results/`. Refresh and stopping servers stay in the menu bar app.
 - The row stays hidden wherever the file doesn't exist.
 - The palette is Portfolio Bar's, set as `--pf-*` variables on the dialog. Project logos come inline in the data file; only `data:image/` values are shown.
 - The robot moves for 7 seconds when the dialog opens or the pointer reaches it, then holds still, because this repo avoids animations that repaint continuously. It thinks when something needs you, looks confused when only tickets are out of sync, celebrates when all is clear, and sleeps when the data is over 45 minutes old.
 
-- New files in `apps/web/src/components/sidebar/`: `SidebarPortfolio.tsx`, `PortfolioRobot.tsx`, `portfolioGlyphs.ts`, `portfolioGlance.logic.ts`, `portfolioGlance.logic.test.ts`.
+- New files in `apps/web/src/components/sidebar/`: `SidebarPortfolio.tsx`, `PortfolioRobot.tsx`, `portfolioGlyphs.ts`, `portfolioRequests.ts`, `portfolioGlance.logic.ts`, `portfolioGlance.logic.test.ts`.
 - Vendored: `apps/web/src/vendor/robot-heads/` holds the robot renderer (MIT, loaded on first open). `robotHeads.js` is an esbuild ESM bundle of `RobotRenderer`, `RobotSim`, `frameFor`, `getShape`, `palette` and `restPose` from `scripts/vendor/robot-heads/src/vanilla.ts` in `agent-skills`; `robotHeads.d.ts` is written by hand.
 - Touch point: `Sidebar.tsx`, with one import and `<SidebarPortfolio />` between `</SidebarContent>` and `<SidebarChromeFooter />`. `vite.config.ts` ignores `apps/web/src/vendor/**` in format and lint.
-- i18n: 17 keys inserted after `"643a4e5e7965e0ff"`.
+- i18n: 24 keys inserted after `"643a4e5e7965e0ff"`.
