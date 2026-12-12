@@ -7,7 +7,7 @@ import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
-import { HandIcon, XIcon } from "lucide-react";
+import { CheckIcon, HandIcon, XIcon } from "lucide-react";
 import { useGT } from "gt-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
@@ -26,18 +26,24 @@ import {
   DialogTrigger,
   DialogViewport,
 } from "../ui/dialog";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { stackedThreadToast, toastManager } from "../ui/toast";
 import { PortfolioRobot, type PortfolioMood } from "./PortfolioRobot";
 import {
   parsePortfolioDashboard,
+  pingClearId,
   PORTFOLIO_DASHBOARD_PATH,
   pullRequestStatuses,
   shortAge,
   threadFromUrl,
+  withoutCleared,
   type PortfolioChat,
   type PortfolioDashboard,
+  type PortfolioFlag,
   type PortfolioPing,
 } from "./portfolioGlance.logic";
 import { PORTFOLIO_APP_MARKS, PORTFOLIO_GLYPHS } from "./portfolioGlyphs";
+import { requestClear, requestMove, type PortfolioInbox } from "./portfolioRequests";
 
 const REFRESH_MS = 60_000;
 // The map job writes every 15 minutes, so a file this old means the job has stopped.
@@ -113,6 +119,8 @@ export function SidebarPortfolio() {
   // The read time comes with the file, since render may not read the clock.
   const [read, setRead] = useState<{ board: PortfolioDashboard; at: number } | null>(null);
   const [open, setOpen] = useState(false);
+  const [cleared, setCleared] = useState<Readonly<Record<string, number>>>({});
+  const [moving, setMoving] = useState<ReadonlyArray<string>>([]);
   const popup = useRef<HTMLDivElement>(null);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- polls a file the Portfolio map job rewrites outside T3, which no store can observe
@@ -135,8 +143,45 @@ export function SidebarPortfolio() {
     };
   }, [environmentId]);
 
-  if (!read) return null;
-  const needCount = read.board.need.length + read.board.pings.length;
+  if (!read || environmentId === null) return null;
+  const board = withoutCleared(read.board, cleared);
+  const needCount = board.need.length + board.pings.length;
+  const inbox: PortfolioInbox | null = board.inbox
+    ? { environmentId: environmentId as EnvironmentId, cwd: board.inbox }
+    : null;
+
+  const hide = (id: string) => setCleared((all) => ({ ...all, [id]: Date.now() / 1000 }));
+  const actions: PortfolioActions | null = inbox && {
+    moving,
+    clear: (id) => {
+      hide(id);
+      void requestClear(inbox, id).then((saved) => {
+        if (saved) return;
+        setCleared((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id)));
+        toastManager.add(
+          stackedThreadToast({
+            type: "error",
+            title: gt`Could not clear this item`,
+            description: gt`The request could not be saved for Portfolio Bar.`,
+          }),
+        );
+      });
+    },
+    move: (flag, target) => {
+      setMoving((ids) => [...ids, flag.id]);
+      void requestMove(inbox, flag, target).then((moved) => {
+        setMoving((ids) => ids.filter((id) => id !== flag.id));
+        if (moved) return hide(flag.id);
+        toastManager.add(
+          stackedThreadToast({
+            type: "error",
+            title: gt`Could not move ${{ ticket: flag.key }} to ${{ status: target }}`,
+            description: gt`Open the ticket to check its status, and that Portfolio Bar is running.`,
+          }),
+        );
+      });
+    },
+  };
 
   const openLink = (url: string | null) => {
     if (!url) return;
@@ -192,7 +237,7 @@ export function SidebarPortfolio() {
                 boxShadow: "0 30px 90px -20px rgb(0 0 0 / 55%)",
               }}
             >
-              <Dashboard board={read.board} readAt={read.at} onOpen={openLink} />
+              <Dashboard board={board} readAt={read.at} onOpen={openLink} actions={actions} />
             </DialogPrimitive.Popup>
           </DialogViewport>
         </DialogPortal>
@@ -201,11 +246,20 @@ export function SidebarPortfolio() {
   );
 }
 
+interface PortfolioActions {
+  /** Flags whose ticket is being moved now. */
+  readonly moving: ReadonlyArray<string>;
+  readonly clear: (id: string) => void;
+  readonly move: (flag: PortfolioFlag, target: string) => void;
+}
+
 function Dashboard({
   board,
   readAt,
   onOpen,
+  actions,
 }: {
+  readonly actions: PortfolioActions | null;
   readonly board: PortfolioDashboard;
   readonly readAt: number;
   readonly onOpen: (url: string | null) => void;
@@ -293,6 +347,7 @@ function Dashboard({
                     detail={`${ping.from} · ${ping.chat}`}
                     age={shortAge(now, ping.received)}
                     onClick={() => onOpen(ping.url)}
+                    onClear={actions && (() => actions.clear(pingClearId(ping)))}
                   />
                 ))}
               </Rows>
@@ -300,7 +355,7 @@ function Dashboard({
             {board.need.length > 0 ? (
               <Rows label={gt`Chats`}>
                 {board.need.map((chat) => (
-                  <ChatRow key={chat.id} chat={chat} now={now} onOpen={onOpen} />
+                  <ChatRow key={chat.id} chat={chat} now={now} onOpen={onOpen} actions={actions} />
                 ))}
               </Rows>
             ) : null}
@@ -309,7 +364,7 @@ function Dashboard({
             {board.working.length === 0 ? <Empty>{gt`No agents running`}</Empty> : null}
             <Rows>
               {board.working.map((chat) => (
-                <ChatRow key={chat.id} chat={chat} now={now} onOpen={onOpen} />
+                <ChatRow key={chat.id} chat={chat} now={now} onOpen={onOpen} actions={actions} />
               ))}
             </Rows>
           </Card>
@@ -372,13 +427,15 @@ function Dashboard({
                   key={flag.key}
                   lead={<GlyphTile glyph="flags" color={accent("orange")} />}
                   title={flag.key}
-                  detail={
-                    flag.move
-                      ? `${flag.message} · ${gt`move to ${{ status: flag.move }}`}`
-                      : flag.message
-                  }
+                  detail={flag.message}
                   chip={flag.status}
                   onClick={() => onOpen(flag.url)}
+                  action={
+                    actions && flag.move ? (
+                      <MoveButton flag={flag} target={flag.move} actions={actions} />
+                    ) : null
+                  }
+                  onClear={actions && (() => actions.clear(flag.id))}
                 />
               ))}
             </Rows>
@@ -466,11 +523,32 @@ function Rows(props: { readonly label?: string; readonly children: ReactNode }) 
   );
 }
 
+function MoveButton(props: {
+  readonly flag: PortfolioFlag;
+  readonly target: string;
+  readonly actions: PortfolioActions;
+}) {
+  const gt = useGT();
+  const moving = props.actions.moving.includes(props.flag.id);
+  return (
+    <Button
+      size="xs-pill"
+      variant="outline"
+      disabled={moving}
+      onClick={() => props.actions.move(props.flag, props.target)}
+    >
+      {moving ? gt`Moving…` : gt`Move to ${{ status: props.target }}`}
+    </Button>
+  );
+}
+
 function ChatRow({
   chat,
   now,
   onOpen,
+  actions,
 }: {
+  readonly actions: PortfolioActions | null;
   readonly chat: PortfolioChat;
   readonly now: number;
   readonly onOpen: (url: string | null) => void;
@@ -490,6 +568,7 @@ function ChatRow({
       detail={chat.next || chat.projectName}
       age={shortAge(now, chat.updated)}
       onClick={() => onOpen(chat.url)}
+      onClear={actions && (() => actions.clear(chat.id))}
     />
   );
 }
@@ -503,9 +582,13 @@ function Row(props: {
   readonly status?: string | null;
   readonly age?: string;
   readonly onClick: () => void;
+  readonly action?: ReactNode;
+  /** Adds the check that clears this row. */
+  readonly onClear?: (() => void) | null;
 }) {
+  const gt = useGT();
   return (
-    <li className="group/row relative">
+    <li className="group/row relative flex items-center rounded-xl hover:bg-foreground/5">
       <span
         aria-hidden
         className="absolute top-0 right-2.5 left-14 h-px group-first/row:hidden"
@@ -514,7 +597,7 @@ function Row(props: {
       <button
         type="button"
         onClick={props.onClick}
-        className="relative flex w-full min-w-0 items-center gap-3 rounded-xl px-2.5 py-2 text-left outline-none hover:bg-foreground/5 focus-visible:bg-foreground/5"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2.5 py-2 text-left outline-none focus-visible:bg-foreground/5"
       >
         {props.lead}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -553,6 +636,26 @@ function Row(props: {
           </span>
         ) : null}
       </button>
+      {props.action || props.onClear ? (
+        <div className="flex shrink-0 items-center gap-1 pr-2">
+          {props.action}
+          {props.onClear ? (
+            <SharedTooltipTrigger
+              render={
+                <Button
+                  size="icon-xs"
+                  variant="ghost-muted"
+                  aria-label={gt`Mark ${{ item: props.title }} as done`}
+                  onClick={props.onClear}
+                />
+              }
+              label={gt`Mark as done`}
+            >
+              <CheckIcon />
+            </SharedTooltipTrigger>
+          ) : null}
+        </div>
+      ) : null}
     </li>
   );
 }

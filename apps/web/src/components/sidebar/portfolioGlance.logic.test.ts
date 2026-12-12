@@ -7,10 +7,12 @@ import {
   pullRequestStatuses,
   shortAge,
   threadFromUrl,
+  withoutCleared,
 } from "./portfolioGlance.logic";
 
 const DASHBOARD = JSON.stringify({
   now: 1000000,
+  inbox: "/repo",
   logos: { mwell: "data:image/png;base64,AA==", remote: "https://example.com/logo.png" },
   pings: [
     {
@@ -42,6 +44,8 @@ const DASHBOARD = JSON.stringify({
   ],
   flags: [
     {
+      id: "flag:SPEC-298",
+      project: "mwell",
       key: "SPEC-298",
       url: "https://j/browse/SPEC-298",
       msg: "Merged into stg",
@@ -80,7 +84,10 @@ describe("parsePortfolioDashboard", () => {
         updated: 999400,
       },
     ]);
+    expect(board?.inbox).toBe("/repo");
     expect(board?.flags[0]).toEqual({
+      id: "flag:SPEC-298",
+      project: "mwell",
       key: "SPEC-298",
       url: "https://j/browse/SPEC-298",
       message: "Merged into stg",
@@ -108,6 +115,14 @@ describe("parsePortfolioDashboard", () => {
       { status: "QA", count: 1 },
       { status: null, count: 1 },
     ]);
+  });
+
+  it("hides cleared items until a later file still lists them", () => {
+    const board = parsePortfolioDashboard(DASHBOARD)!;
+    const cleared = { c1: 999990, "ping:gmail:1": 1000010, "flag:SPEC-298": 999990 };
+    expect(withoutCleared(board, cleared)).toMatchObject({ need: [], pings: [], flags: [] });
+    const later = { ...board, writtenAt: 1000500 };
+    expect(withoutCleared(later, cleared)).toEqual(later);
   });
 
   it("returns null for files it cannot read", () => {
