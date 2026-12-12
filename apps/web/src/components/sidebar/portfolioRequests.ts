@@ -1,23 +1,47 @@
-// Fork-only. The browser can't clear Portfolio items or move Jira tickets itself, so it leaves a
-// request file that Portfolio Bar, the menu bar app, picks up and carries out.
+// Fork-only. The browser can't clear Portfolio items, move Jira tickets or list dev servers itself,
+// so it leaves a request file that Portfolio Bar, the menu bar app, picks up, carries out and answers.
 import { executeAtomQuery, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts";
 
 import { randomUUID } from "../../lib/utils";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { projectEnvironment } from "../../state/projects";
-import type { PortfolioFlag } from "./portfolioGlance.logic";
+import type { PortfolioRequest } from "./portfolioGlance.logic";
 
 export interface PortfolioInbox {
   readonly environmentId: EnvironmentId;
   readonly cwd: string;
 }
 
-// Portfolio Bar drops moves older than two minutes, so waiting any longer can't succeed.
-const ANSWER_TRIES = 60;
-const ANSWER_INTERVAL_MS = 2_000;
+const ANSWER_INTERVAL_MS = 500;
 
-async function send(inbox: PortfolioInbox, request: Record<string, string>) {
+export const pause = (milliseconds: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+
+export async function readHostFile(
+  environmentId: EnvironmentId,
+  path: string,
+  cwd = "/",
+): Promise<string | null> {
+  const result = await executeAtomQuery(
+    appAtomRegistry,
+    projectEnvironment.readFile({
+      environmentId,
+      input: { cwd, relativePath: path, allowMissing: true },
+    }),
+    { label: "Read Portfolio file", reportFailure: false, refresh: true },
+  );
+  if (result._tag === "Failure" || result.value.exists === false || result.value.truncated) {
+    return null;
+  }
+  return result.value.contents;
+}
+
+/** Leaves the request, and resolves with its name or null when it couldn't be saved. */
+export async function sendRequest(
+  inbox: PortfolioInbox,
+  request: PortfolioRequest,
+): Promise<string | null> {
   const name = `${randomUUID()}.json`;
   const written = await runAtomCommand(
     appAtomRegistry,
@@ -35,37 +59,18 @@ async function send(inbox: PortfolioInbox, request: Record<string, string>) {
   return written._tag === "Success" ? name : null;
 }
 
-/** Hides an item for good, as the menu bar app does. Resolves false when the request wasn't saved. */
-export async function requestClear(inbox: PortfolioInbox, id: string): Promise<boolean> {
-  return (await send(inbox, { action: "dismiss", id })) !== null;
-}
-
-/** Moves a ticket to its recommended status. Resolves true once Jira shows the new status. */
-export async function requestMove(
+/** Leaves the request and waits for Portfolio Bar's answer. Null when none comes in time. */
+export async function askPortfolio(
   inbox: PortfolioInbox,
-  flag: PortfolioFlag,
-  target: string,
-): Promise<boolean> {
-  const name = await send(inbox, {
-    action: "move",
-    key: flag.key,
-    project: flag.project,
-    target,
-  });
-  if (name === null) return false;
-  for (let tries = 0; tries < ANSWER_TRIES; tries += 1) {
-    await new Promise((resolve) => setTimeout(resolve, ANSWER_INTERVAL_MS));
-    const answer = await executeAtomQuery(
-      appAtomRegistry,
-      projectEnvironment.readFile({
-        environmentId: inbox.environmentId,
-        input: { cwd: inbox.cwd, relativePath: `.portfolio/results/${name}`, allowMissing: true },
-      }),
-      { label: "Read Portfolio answer", reportFailure: false, refresh: true },
-    );
-    if (answer._tag === "Success" && answer.value.exists !== false) {
-      return answer.value.contents.includes("true");
-    }
+  request: PortfolioRequest,
+  seconds: number,
+): Promise<unknown> {
+  const name = await sendRequest(inbox, request);
+  if (name === null) return null;
+  for (let waited = 0; waited < seconds * 1000; waited += ANSWER_INTERVAL_MS) {
+    await pause(ANSWER_INTERVAL_MS);
+    const answer = await readHostFile(inbox.environmentId, `.portfolio/results/${name}`, inbox.cwd);
+    if (answer !== null) return JSON.parse(answer);
   }
-  return false;
+  return null;
 }
