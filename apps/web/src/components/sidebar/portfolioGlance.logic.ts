@@ -7,6 +7,8 @@ export interface PortfolioChat {
   readonly projectName: string;
   readonly title: string;
   readonly next: string;
+  /** The project's logo as an image data URI, or null when it has none. */
+  readonly logo: string | null;
   readonly url: string | null;
   readonly updated: number | null;
 }
@@ -27,6 +29,8 @@ export interface PortfolioFlag {
   readonly message: string;
   /** The Jira status the map recommends moving the ticket to, or null. */
   readonly move: string | null;
+  /** The ticket's current Jira status. */
+  readonly status: string | null;
 }
 
 export interface PortfolioPullRequest {
@@ -34,7 +38,10 @@ export interface PortfolioPullRequest {
   readonly repo: string;
   readonly title: string;
   readonly url: string | null;
+  /** The ticket the title or branch names. */
+  readonly key: string | null;
   readonly status: string | null;
+  readonly updated: number | null;
 }
 
 export interface PortfolioDashboard {
@@ -88,6 +95,15 @@ export function pullRequestLabel(title: string): string {
   return title.replace(/^(?:\[[^\]]*\]\s*)+/, "").trim() || title;
 }
 
+/** Open pull requests per ticket status, in the order the list first shows each status. */
+export function pullRequestStatuses(
+  pulls: ReadonlyArray<PortfolioPullRequest>,
+): ReadonlyArray<{ readonly status: string | null; readonly count: number }> {
+  const counts = new Map<string | null, number>();
+  for (const pull of pulls) counts.set(pull.status, (counts.get(pull.status) ?? 0) + 1);
+  return [...counts].map(([status, count]) => ({ status, count }));
+}
+
 const str = (value: unknown) => (typeof value === "string" ? value : "");
 const text = (value: unknown) => plainText(str(value));
 const link = (value: unknown) => str(value) || null;
@@ -103,7 +119,18 @@ const records = (value: unknown): Record<string, unknown>[] =>
       )
     : [];
 
-function chats(value: unknown): PortfolioChat[] {
+/** The file's logos by key. Only inline images count, so a row can never load a remote address. */
+function logoImages(value: unknown): ReadonlyMap<string, string> {
+  if (typeof value !== "object" || value === null) return new Map();
+  return new Map(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] =>
+        typeof entry[1] === "string" && entry[1].startsWith("data:image/"),
+    ),
+  );
+}
+
+function chats(value: unknown, logos: ReadonlyMap<string, string>): PortfolioChat[] {
   return records(value)
     .filter((chat) => str(chat.title))
     .map((chat) => ({
@@ -112,6 +139,7 @@ function chats(value: unknown): PortfolioChat[] {
       projectName: str(chat.name),
       title: text(chat.title),
       next: text(chat.next),
+      logo: logos.get(str(chat.logo)) ?? null,
       url: link(chat.url),
       updated: seconds(chat.updated),
     }));
@@ -129,6 +157,7 @@ export function parsePortfolioDashboard(contents: string): PortfolioDashboard | 
   const record = data as Record<string, unknown>;
   const writtenAt = seconds(record.now);
   if (writtenAt === null || !Array.isArray(record.need)) return null;
+  const logos = logoImages(record.logos);
   return {
     writtenAt,
     pings: records(record.pings).map((ping) => ({
@@ -140,8 +169,8 @@ export function parsePortfolioDashboard(contents: string): PortfolioDashboard | 
       url: link(ping.url),
       received: seconds(ping.received),
     })),
-    need: chats(record.need),
-    working: chats(record.working),
+    need: chats(record.need, logos),
+    working: chats(record.working, logos),
     flags: records(record.flags)
       .filter((flag) => str(flag.key))
       .map((flag) => ({
@@ -149,6 +178,7 @@ export function parsePortfolioDashboard(contents: string): PortfolioDashboard | 
         url: link(flag.url),
         message: text(flag.msg),
         move: link(flag.move),
+        status: link(flag.status),
       })),
     pullRequests: records(record.prs)
       .filter((pull) => typeof pull.id === "number")
@@ -157,7 +187,9 @@ export function parsePortfolioDashboard(contents: string): PortfolioDashboard | 
         repo: str(pull.repo),
         title: pullRequestLabel(str(pull.title)),
         url: link(pull.url),
+        key: link(pull.key),
         status: link(pull.status),
+        updated: seconds(pull.updated),
       })),
   };
 }
