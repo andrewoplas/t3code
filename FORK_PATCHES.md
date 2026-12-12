@@ -52,13 +52,16 @@ A **References** section under Summary lists the thread's tickets, pull requests
 
 ## Need you in the sidebar
 
-A **Need you** row at the foot of the sidebar, above the footer icons, shows Portfolio's count and opens a dashboard in a centered dialog over the whole app, on the blurred dialog backdrop: four count tiles (Need you, Out of sync, Open PRs, Working), then a Need you list beside Pull requests, Out of sync and Working panels.
+A **Need you** row at the foot of the sidebar, above the footer icons, shows Portfolio's count and opens a dashboard in a centered dialog over the whole app, on the blurred dialog backdrop. It wears Portfolio Bar's design: a header with the robot head, the count and three pills, then Need you (people, then chats) and Working on the left, and Pull requests and Out of sync on the right.
 
 - The data is `~/Documents/Knowledge/Portfolio/dashboard.json`, which the Portfolio map job in `agent-skills` (`dashboard()` in `scripts/portfolio_map.py`) rewrites every 15 minutes. It's read through the local T3 server's `projects.readFile`, which serves absolute and `~/` host paths to a full-access session, every minute and on window focus.
 - Chat rows open their thread in place. Emails, pull requests and tickets open in the browser.
 - Dismissing, Jira moves and refresh stay in the menu bar app.
 - The row stays hidden wherever the file doesn't exist.
+- The palette is Portfolio Bar's, set as `--pf-*` variables on the dialog. Project logos come inline in the data file; only `data:image/` values are shown.
+- The robot moves for 7 seconds when the dialog opens or the pointer reaches it, then holds still, because this repo avoids animations that repaint continuously. It thinks when something needs you, looks confused when only tickets are out of sync, celebrates when all is clear, and sleeps when the data is over 45 minutes old.
 
-- New files in `apps/web/src/components/sidebar/`: `SidebarPortfolio.tsx`, `portfolioGlance.logic.ts`, `portfolioGlance.logic.test.ts`.
-- Touch point: `Sidebar.tsx`, with one import and `<SidebarPortfolio />` between `</SidebarContent>` and `<SidebarChromeFooter />`.
-- i18n: 16 keys inserted after `"643a4e5e7965e0ff"`.
+- New files in `apps/web/src/components/sidebar/`: `SidebarPortfolio.tsx`, `PortfolioRobot.tsx`, `portfolioGlyphs.ts`, `portfolioGlance.logic.ts`, `portfolioGlance.logic.test.ts`.
+- Vendored: `apps/web/src/vendor/robot-heads/` holds the robot renderer (MIT, loaded on first open). `robotHeads.js` is an esbuild ESM bundle of `RobotRenderer`, `RobotSim`, `frameFor`, `getShape`, `palette` and `restPose` from `scripts/vendor/robot-heads/src/vanilla.ts` in `agent-skills`; `robotHeads.d.ts` is written by hand.
+- Touch point: `Sidebar.tsx`, with one import and `<SidebarPortfolio />` between `</SidebarContent>` and `<SidebarChromeFooter />`. `vite.config.ts` ignores `apps/web/src/vendor/**` in format and lint.
+- i18n: 17 keys inserted after `"643a4e5e7965e0ff"`.
