@@ -271,6 +271,7 @@ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
+import { SidebarDeviceSwitch, useSidebarDevice } from "./sidebar/SidebarDeviceSwitch"; // fork-only
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
   composerDraftHasUserContent,
@@ -1212,7 +1213,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const {
     projectScopeKeys: chosenProjectScopeKeys,
     projectGroups: chosenProjectGroups,
-    scopedProjectKeys: chosenScopeProjectKeys,
+    scopedProjectKeys: pickedScopeProjectKeys,
   } = resolveSidebarProjectScope({
     groups: projectGroups,
     keys: persistedProjectScopeKeys,
@@ -1232,6 +1233,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? asLaunchingThread(thread)
             : thread,
         );
+  // Fork-only: one device narrows the project scope.
+  const {
+    device: sidebarDevice,
+    setDevice: setSidebarDevice,
+    projectKeys: chosenScopeProjectKeys,
+  } = useSidebarDevice({
+    labels: environmentLabelById,
+    chosen: pickedScopeProjectKeys,
+    projects,
+    threads: listedThreads,
+  });
   const routeRowThreadKey =
     routeThreadRef === null
       ? null
@@ -1285,7 +1297,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     if (!revealWidensScope) return;
     clearSelection();
     setPersistedProjectScopeKeys([]);
-  }, [clearSelection, revealWidensScope, setPersistedProjectScopeKeys]);
+    setSidebarDevice(null);
+  }, [clearSelection, revealWidensScope, setPersistedProjectScopeKeys, setSidebarDevice]);
   const revealActiveRow = useActiveRowReveal(routeReveal, routeRevealKey, routeKeyInPlace);
   const [departingThreadKey, setDepartingThreadKey] = useState<string | null>(null);
   if (departingThreadKey !== null && departingThreadKey !== routeThreadKey) {
@@ -1308,7 +1321,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           }),
         )
       : undefined;
-  const threadSearch = useThreadSearch(connectedEnvironmentIds, threadSearchQuery, {
+  const searchedEnvironmentIds =
+    sidebarDevice === null
+      ? connectedEnvironmentIds
+      : connectedEnvironmentIds.filter((environmentId) => environmentId === sidebarDevice);
+  const threadSearch = useThreadSearch(searchedEnvironmentIds, threadSearchQuery, {
     ...(scopedProjectGroups.length === 0
       ? {}
       : { projectIdsByEnvironment: groupProjectIdsByEnvironment(scopedProjectRefs) }),
@@ -3754,6 +3771,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               searchResultCount={searchResultKeys.length}
               activeSearchResultIndex={activeSearchResultIndex}
               onClearSearch={clearThreadSearch}
+            />
+            <SidebarDeviceSwitch
+              labels={environmentLabelById}
+              device={sidebarDevice}
+              threads={listedThreads}
+              onChange={(device) => {
+                clearSelection();
+                setSidebarDevice(device);
+                scrollSidebarToTop(sidebarContentRef.current);
+              }}
             />
           </SidebarGroup>
         }
