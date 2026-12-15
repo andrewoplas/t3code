@@ -73,3 +73,13 @@ The sidebar already scopes threads by a set of `<environment>:<project>` keys, s
 - New files in `apps/web/src/components/sidebar/`: `SidebarDeviceSwitch.tsx`, `sidebarDevice.logic.ts`, `sidebarDevice.logic.test.ts`.
 - Touch points, all in `Sidebar.tsx`: one import; `chosenScopeProjectKeys` renamed to `pickedScopeProjectKeys` where it is built, then rebuilt by `useSidebarDevice` after `listedThreads`; `setSidebarDevice(null)` in the reveal effect; `searchedEnvironmentIds` passed to `useThreadSearch`; `<SidebarDeviceSwitch>` after `<SidebarThreadHeader>`.
 - i18n: 3 keys inserted after `"643a4e5e7965e0ff"`.
+
+## Project folders that keep thread groups
+
+Changes T3's own **Settings → Labs → Boring sidebar (group by project)** in two ways:
+
+- A thread group stays whole, listed above the folders. Upstream splits its threads into their projects.
+- Folders show only with **All projects**. With a project filter on, its threads list flat, with the Working section.
+
+- Touch points, all in `Sidebar.tsx`: `groupedActiveThreads` in `useSidebarThreads` (built, listed in `orderedThreads`, returned, and used for the `active` outline section); `folderGroups` and `keepEmptyFolders`; `activeRows` pushed before the `active-placeholder` marker in folder mode; the `!item.group` check where thread rows are drawn.
+- No new files or i18n keys.
