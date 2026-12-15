@@ -278,6 +278,8 @@ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
+import { SidebarDeviceSwitch, useSidebarDevice } from "./sidebar/SidebarDeviceSwitch"; // fork-only
+import { deviceProjectKeys } from "./sidebar/sidebarDevice.logic"; // fork-only
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
   composerDraftHasUserContent,
@@ -1251,6 +1253,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? asLaunchingThread(thread)
             : thread,
         );
+  // Fork-only: one device narrows the project scope.
+  const {
+    device: sidebarDevice,
+    setDevice: setSidebarDevice,
+    projectKeys: chosenScopeProjectKeys,
+  } = useSidebarDevice({
+    labels: environmentLabelById,
+    chosen: chosenProjectScope.scopedProjectKeys,
+    projects,
+    threads: listedThreads,
+  });
   const routeRowThreadKey =
     routeThreadRef === null
       ? null
@@ -1278,7 +1291,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     routeKey: routeRevealKey,
     routeKeyInPlace,
     isSearching: !showThreadList,
-    scopedProjectKeys: chosenProjectScope.scopedProjectKeys,
+    scopedProjectKeys: chosenScopeProjectKeys,
     delegatedUnderParent,
     // An unsent draft's key names no thread, so it never scans the list.
     findThread: (key) =>
@@ -1296,20 +1309,42 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               ref.projectId === revealHiddenThread.projectId,
           ),
         );
+  // Fork-only: the device tab can be what hides the thread. The tab then gives way, and the project
+  // scope widens only when it hides the thread too: adding to "all projects" would narrow it.
+  const revealDevice =
+    revealHiddenThread !== null && revealHiddenThread.environmentId !== sidebarDevice
+      ? null
+      : sidebarDevice;
+  const scopeShowsRevealed =
+    revealHiddenThread !== null &&
+    chosenProjectScope.scopedProjectKeys?.has(
+      `${revealHiddenThread.environmentId}:${revealHiddenThread.projectId}`,
+    ) !== false;
   // A thread of an archived or missing project has no scope to add, so all projects show.
   const widenedProjectScopeKeys =
     revealHiddenThread === null
       ? null
-      : revealProjectGroup === undefined
+      : scopeShowsRevealed
+        ? persistedProjectScopeKeys
+        : revealProjectGroup === undefined
         ? []
         : [...persistedProjectScopeKeys, revealProjectGroup.projectKey];
   const {
     projectScopeKeys,
     projectGroups: scopedProjectGroups,
-    scopedProjectKeys,
+    scopedProjectKeys: scopeProjectKeys,
   } = widenedProjectScopeKeys === null
     ? chosenProjectScope
     : resolveProjectScope(widenedProjectScopeKeys);
+  const scopedProjectKeys =
+    widenedProjectScopeKeys === null
+      ? chosenScopeProjectKeys
+      : deviceProjectKeys({
+          device: revealDevice,
+          chosen: scopeProjectKeys,
+          projects,
+          threads: listedThreads,
+        });
   const projectScopeKey = JSON.stringify([projectScopeKeys, excludedIds]);
   const changeEnvironmentFilter = useStableCallback((next: ReadonlySet<EnvironmentId>) => {
     const keys = filterSidebarProjectScopeKeysByEnvironment({
@@ -1350,7 +1385,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     if (widenedProjectScopeKeys === null) return;
     clearSelection();
     setPersistedProjectScopeKeys(widenedProjectScopeKeys);
-  }, [clearSelection, widenedProjectScopeKeys, setPersistedProjectScopeKeys]);
+    if (revealDevice === null) setSidebarDevice(null);
+  }, [
+    clearSelection,
+    widenedProjectScopeKeys,
+    setPersistedProjectScopeKeys,
+    revealDevice,
+    setSidebarDevice,
+  ]);
   const revealActiveRow = useActiveRowReveal(routeReveal, routeRevealKey, routeKeyInPlace);
   const [departingThreadKey, setDepartingThreadKey] = useState<string | null>(null);
   if (departingThreadKey !== null && departingThreadKey !== routeThreadKey) {
@@ -1371,7 +1413,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           }),
         )
       : undefined;
-  const threadSearch = useThreadSearch(connectedEnvironmentIds, threadSearchQuery, {
+  const searchedEnvironmentIds =
+    sidebarDevice === null
+      ? connectedEnvironmentIds
+      : connectedEnvironmentIds.filter((environmentId) => environmentId === sidebarDevice);
+  const threadSearch = useThreadSearch(searchedEnvironmentIds, threadSearchQuery, {
     ...(scopedProjectGroups.length === 0
       ? {}
       : { projectIdsByEnvironment: groupProjectIdsByEnvironment(scopedProjectRefs) }),
@@ -3879,6 +3925,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 </SharedTooltipTrigger>
               </div>
             ) : null}
+            <SidebarDeviceSwitch
+              labels={environmentLabelById}
+              device={sidebarDevice}
+              threads={listedThreads}
+              onChange={(device) => {
+                clearSelection();
+                setSidebarDevice(device);
+                scrollSidebarToTop(sidebarContentRef.current);
+              }}
+            />
           </SidebarGroup>
         }
       >
