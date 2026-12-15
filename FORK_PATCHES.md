@@ -63,3 +63,13 @@ A **Need you** row at the foot of the sidebar, above the footer icons, shows Por
 - New files in `apps/web/src/components/sidebar/`: `SidebarPortfolio.tsx`, `portfolioRequests.ts`, `portfolioGlance.logic.ts`, `portfolioGlance.logic.test.ts`.
 - Touch point: `Sidebar.tsx`, with one import and `<SidebarPortfolio />` between `</SidebarContent>` and `<SidebarChromeFooter />`.
 - i18n: 2 keys inserted after `"643a4e5e7965e0ff"`.
+
+## Device tabs in the sidebar
+
+With two or more devices connected, tabs above the thread list show **All** or one device. A dot marks a device with a thread waiting for an approval or an answer. The choice is kept in localStorage (`t3code:fork:sidebar-device`).
+
+The sidebar already scopes threads by a set of `<environment>:<project>` keys, so the picked device only narrows that set. Pinned, Active, Working, Snoozed, Settled and search all follow it, and it combines with the project filter. Opening a thread the tabs hide switches back to **All**, as T3 does for its project filter.
+
+- New files in `apps/web/src/components/sidebar/`: `SidebarDeviceSwitch.tsx`, `sidebarDevice.logic.ts`, `sidebarDevice.logic.test.ts`.
+- Touch points, all in `Sidebar.tsx`: one import; `chosenScopeProjectKeys` renamed to `pickedScopeProjectKeys` where it is built, then rebuilt by `useSidebarDevice` after `listedThreads`; `setSidebarDevice(null)` in the reveal effect; `searchedEnvironmentIds` passed to `useThreadSearch`; `<SidebarDeviceSwitch>` after `<SidebarThreadHeader>`.
+- i18n: 3 keys inserted after `"643a4e5e7965e0ff"`.
