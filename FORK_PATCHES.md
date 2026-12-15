@@ -76,10 +76,11 @@ The sidebar already scopes threads by a set of `<environment>:<project>` keys, s
 
 ## Project folders that keep thread groups
 
-Changes T3's own **Settings → Labs → Boring sidebar (group by project)** in two ways:
+Changes T3's own **Settings → Labs → Boring sidebar (group by project)** as follows:
 
 - A thread group stays whole, listed above the folders. Upstream splits its threads into their projects.
 - Folders show only with **All projects**. With a project filter on, its threads list flat, with the Working section.
+- With a device tab picked, empty folders of pinned projects are hidden, and a folder's **+** starts the thread on that device.
 
-- Touch points, all in `Sidebar.tsx`: `groupedActiveThreads` in `useSidebarThreads` (built, listed in `orderedThreads`, returned, and used for the `active` outline section); `folderGroups` and `keepEmptyFolders`; `activeRows` pushed before the `active-placeholder` marker in folder mode; the `!item.group` check where thread rows are drawn.
+- Touch points, all in `Sidebar.tsx`: `groupedActiveThreads` in `useSidebarThreads` (built, listed in `orderedThreads`, returned, and used for the `active` outline section); `folderGroups` and `keepEmptyFolders`; the preferred project in `startThreadInProjectFolder`; `activeRows` pushed before the `active-placeholder` marker in folder mode; the `!item.group` check where thread rows are drawn.
 - No new files or i18n keys.
