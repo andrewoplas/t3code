@@ -1382,10 +1382,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     if (isMobile) setOpenMobile(false);
     const [entry] = buildSidebarProjectPickerEntries({
       groups: [group],
-      preferredProjectRef: resolveThreadActionProjectRef({
-        ...newThreadContext,
-        activeThread: newThreadContext.activeThread ?? undefined,
-      }),
+      preferredProjectRef:
+        // Fork-only: with a device picked, the thread starts on that device.
+        group.memberProjectRefs.find((ref) => ref.environmentId === sidebarDevice) ??
+        resolveThreadActionProjectRef({
+          ...newThreadContext,
+          activeThread: newThreadContext.activeThread ?? undefined,
+        }),
     });
     const target = entry?.targetProject ?? group;
     void handleNewThread(scopeProjectRef(target.environmentId, target.id));
@@ -1491,7 +1494,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         ? // An archived project keeps a folder for its active threads, below the rest.
           [...scopeGroups, ...projectGroups.filter((project) => project.archived)]
         : null,
-    keepEmptyFolders: (group) => group.pinned && !group.archived,
+    // Fork-only: a picked device lists only the projects with threads on it.
+    keepEmptyFolders: (group) => sidebarDevice === null && group.pinned && !group.archived,
   });
 
   const setThreadGroups = useSetThreadGroups();
