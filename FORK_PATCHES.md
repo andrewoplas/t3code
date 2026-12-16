@@ -66,7 +66,7 @@ A **Need you** row at the foot of the sidebar, above the footer icons, shows Por
 
 ## Device tabs in the sidebar
 
-With two or more devices connected, tabs above the thread list show **All** or one device. A dot marks a device with a thread waiting for an approval or an answer. The choice is kept in localStorage (`t3code:fork:sidebar-device`).
+With two or more devices connected, tabs above the thread list show **All** or one device. A dot marks a device with a thread waiting for an approval or an answer. The choice is kept in localStorage (`t3code:fork:sidebar-device`). The tabs hide, and the list shows everything, when fewer than two devices are connected. A device that drops keeps its tab for 15 seconds while it reconnects; one turned off loses it at once.
 
 The sidebar already scopes threads by a set of `<environment>:<project>` keys, so the picked device only narrows that set. Pinned, Active, Working, Snoozed, Settled and search all follow it, and it combines with the project filter. Opening a thread the tabs hide switches back to **All**, as T3 does for its project filter.
 

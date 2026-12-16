@@ -1,17 +1,58 @@
-// Fork-only: All / one-device tabs above the thread list, shown once a second device is connected.
+// Fork-only: All / one-device tabs above the thread list, shown while two or more devices are connected.
+import { useAtomValue } from "@effect/atom-react";
 import { EnvironmentId } from "@t3tools/contracts";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import { Atom } from "effect/reactivity";
 import * as Schema from "effect/Schema";
 import { T, useGT } from "gt-react";
+import { useEffect, useState } from "react";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
-import { useEnvironmentMachines } from "../../state/environments";
+import { useConnectedEnvironmentIds, useEnvironmentMachines } from "../../state/environments";
+import { environmentSummaries } from "../../state/presentation";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
 import { deviceProjectKeys, devicesWaiting, deviceTabNames } from "./sidebarDevice.logic";
 
 const ALL_DEVICES = "all";
 const StoredDevice = Schema.NullOr(EnvironmentId);
+/** How long a dropped device keeps its tab while it reconnects. */
+const RECONNECT_GRACE_MS = 15_000;
+
+// A string, so the sidebar renders only when the set changes. Turned-off devices are never in it.
+const reconnectingIdsAtom = Atom.make((get) =>
+  get(environmentSummaries.environmentsAtom)
+    .filter(
+      (environment) =>
+        environment.isEnabled &&
+        (environment.connectionState === "reconnecting" ||
+          environment.connectionState === "connecting"),
+    )
+    .map((environment) => environment.environmentId)
+    .join("\n"),
+).pipe(Atom.withLabel("fork-reconnecting-devices"));
+
+/** Connected devices, with one that just dropped kept for a moment so a blip moves nothing. */
+function useSidebarDevices(
+  labels: ReadonlyMap<EnvironmentId, string>,
+): ReadonlyMap<EnvironmentId, string> {
+  const connected = useConnectedEnvironmentIds();
+  const reconnecting = useAtomValue(reconnectingIdsAtom).split("\n");
+  const [recent, setRecent] = useState(connected);
+  if (connected.some((id) => !recent.includes(id))) {
+    setRecent([...new Set([...recent, ...connected])]);
+  }
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a timer ends the grace period of devices that dropped
+  useEffect(() => {
+    const timer = window.setTimeout(() => setRecent(connected), RECONNECT_GRACE_MS);
+    return () => window.clearTimeout(timer);
+  }, [connected]);
+  return new Map(
+    [...labels].filter(
+      ([id]) => connected.includes(id) || (recent.includes(id) && reconnecting.includes(id)),
+    ),
+  );
+}
 
 /** The picked device, remembered in this browser, and the project keys it leaves in the list. */
 export function useSidebarDevice(input: {
@@ -20,12 +61,13 @@ export function useSidebarDevice(input: {
   readonly projects: ReadonlyArray<{ readonly environmentId: EnvironmentId; readonly id: string }>;
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
 }) {
-  const { labels, chosen, projects, threads } = input;
+  const { chosen, projects, threads } = input;
+  const devices = useSidebarDevices(input.labels);
   const [stored, setDevice] = useLocalStorage("t3code:fork:sidebar-device", null, StoredDevice);
-  // A device that is gone, or the only one left, reads as all devices and returns with it.
-  const device = stored !== null && labels.size > 1 && labels.has(stored) ? stored : null;
+  // A device that disconnects, or the only one left, reads as all devices and returns with it.
+  const device = stored !== null && devices.size > 1 && devices.has(stored) ? stored : null;
   const projectKeys = deviceProjectKeys({ device, chosen, projects, threads });
-  return { device, setDevice, projectKeys };
+  return { devices, device, setDevice, projectKeys };
 }
 
 export function SidebarDeviceSwitch(props: {
