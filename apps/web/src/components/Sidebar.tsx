@@ -1265,6 +1265,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         );
   // Fork-only: one device narrows the project scope.
   const {
+    devices: sidebarDevices,
     device: sidebarDevice,
     setDevice: setSidebarDevice,
     projectKeys: chosenScopeProjectKeys,
@@ -3839,7 +3840,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               onClearSearch={clearThreadSearch}
             />
             <SidebarDeviceSwitch
-              labels={environmentLabelById}
+              labels={sidebarDevices}
               device={sidebarDevice}
               threads={listedThreads}
               onChange={(device) => {
