@@ -1,7 +1,6 @@
-// Fork-only. The agent ends a reply with `<!-- t3-summary ... -->` holding `summary:`, `status:`,
-// `next: owner | action`, a `steps:` list of `- done|doing|todo: text` and an optional `facts:`
-// list of `- Label: value`. Chat markdown renders
-// HTML comments invisibly, so the block shows only in the Summary section.
+// Fork-only. The agent ends a reply with `<!-- t3-summary ... -->` holding `about:`, `summary:`,
+// `status:`, `next: owner | action`, a `steps:` list of `- done|doing|todo: text` and an optional
+// `facts:` list of `- Label: value`. Chat markdown renders HTML comments invisibly.
 
 export type ThreadSummaryStatus = "working" | "blocked" | "done" | "paused";
 export type ThreadSummaryStepState = "done" | "doing" | "todo";
@@ -12,6 +11,9 @@ export interface ThreadSummaryStep {
 }
 
 export interface ThreadSummary {
+  /** The story behind the thread: who needs what, and why. */
+  readonly about: string | null;
+  /** Where the thread stands, in one line. */
   readonly summary: string | null;
   readonly status: ThreadSummaryStatus | null;
   readonly next: { readonly owner: string | null; readonly action: string } | null;
@@ -57,7 +59,9 @@ export function parseThreadSummary(text: string): ThreadSummary | null {
   if (match === undefined) return null;
   const body = text.slice(match.index, match.index + match[0].length).replace(BLOCK, "$1");
 
-  let summary: string | null = null;
+  // The two prose fields may wrap onto more lines.
+  const written = { about: "", summary: "" };
+  let wrapping: keyof typeof written | null = null;
   let status: ThreadSummaryStatus | null = null;
   let next: ThreadSummary["next"] = null;
   const steps: ThreadSummaryStep[] = [];
@@ -84,10 +88,18 @@ export function parseThreadSummary(text: string): ThreadSummary | null {
       }
       continue;
     }
-    const field = /^(\w+)\s*:\s*(.*)$/.exec(line);
-    if (!field) continue;
+    const field = /^(about|summary|status|next|steps|facts)\s*:\s*(.*)$/i.exec(line);
+    if (!field) {
+      if (wrapping) written[wrapping] += ` ${line}`;
+      continue;
+    }
     const value = field[2]!.trim();
+    wrapping = null;
     switch (field[1]!.toLowerCase()) {
+      case "about":
+        written.about = value;
+        wrapping = "about";
+        break;
       case "steps":
         list = "steps";
         break;
@@ -95,7 +107,8 @@ export function parseThreadSummary(text: string): ThreadSummary | null {
         list = "facts";
         break;
       case "summary":
-        summary = value.length > 0 ? value : null;
+        written.summary = value;
+        wrapping = "summary";
         break;
       case "status":
         status = STATUSES[value.toLowerCase().replace(/[\s-]+/g, "_")] ?? null;
@@ -110,13 +123,16 @@ export function parseThreadSummary(text: string): ThreadSummary | null {
     }
   }
 
-  return summary === null &&
+  const about = written.about.trim() || null;
+  const summary = written.summary.trim() || null;
+  return about === null &&
+    summary === null &&
     status === null &&
     next === null &&
     steps.length === 0 &&
     facts.length === 0
     ? null
-    : { summary, status, next, steps, facts };
+    : { about, summary, status, next, steps, facts };
 }
 
 interface SummaryCandidate {
@@ -135,4 +151,21 @@ export function latestThreadSummary(items: ReadonlyArray<SummaryCandidate>): Thr
     if (summary) return summary;
   }
   return null;
+}
+
+/**
+ * The first request of a thread as short plain text, for threads whose agent wrote no `about:`.
+ * Attached context, chip references and quote marks say nothing about the request.
+ */
+export function originalAsk(text: string): string | null {
+  const plain = text
+    .replace(/<(t3_context|assistant_citations|system-reminder)\b[\s\S]*?<\/\1>/g, " ")
+    .replace(/\[Thread: ([^;\]]+)(?:;[^\]]*)?\]/g, "$1")
+    .replace(/\[(?:Image|File)[^\]]*\]/gi, " ")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/^\s*(?:>\s?)+/gm, "")
+    .replace(/[`*]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return plain.length > 0 ? plain : null;
 }

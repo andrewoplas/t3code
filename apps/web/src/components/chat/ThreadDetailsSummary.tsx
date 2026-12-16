@@ -4,6 +4,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import { CheckIcon, ChevronRightIcon, CircleDotIcon, CircleIcon } from "lucide-react";
 import { msg, useGT, useMessages, type Msg } from "gt-react";
+import { useState } from "react";
 
 import { cn } from "../../lib/utils";
 import { environmentThreadDetails } from "../../state/threads";
@@ -12,6 +13,7 @@ import { useSectionOpen } from "./ThreadDetailsCollapsible";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import {
   latestThreadSummary,
+  originalAsk,
   type ThreadSummary,
   type ThreadSummaryStatus,
   type ThreadSummaryStepState,
@@ -41,6 +43,7 @@ const threadSummaryAtomFamily = Atom.family((key: string) => {
   const ref = { environmentId, threadId } as ScopedThreadRef;
   return Atom.make((get) => {
     const items = get(environmentThreadDetails.visibleTurnItemsAtom(ref));
+    let latest: ThreadSummary | null = null;
     for (let index = items.length - 1; index >= 0; index--) {
       const item = items[index]!.item;
       if (item.type !== "assistant_message" || item.status !== "completed") continue;
@@ -49,11 +52,40 @@ const threadSummaryAtomFamily = Atom.family((key: string) => {
         summary = latestThreadSummary([{ item }]);
         parsedMessages.set(item, summary);
       }
-      if (summary) return summary;
+      latest ??= summary;
+      // A block without `about:` keeps the story an earlier one told.
+      if (latest && summary?.about) return withAbout(latest, summary.about);
     }
-    return null;
+    return latest;
   }).pipe(Atom.setIdleTTL(0), Atom.withLabel(`fork-thread-summary:${key}`));
 });
+
+// One object per summary, so the card still renders only when a new one lands.
+const summariesWithAbout = new WeakMap<ThreadSummary, ThreadSummary>();
+function withAbout(summary: ThreadSummary, about: string): ThreadSummary {
+  if (summary.about !== null) return summary;
+  const known = summariesWithAbout.get(summary);
+  if (known?.about === about) return known;
+  const next = { ...summary, about };
+  summariesWithAbout.set(summary, next);
+  return next;
+}
+
+/** The thread's first request, or null until its whole history is loaded. */
+const originalAskAtomFamily = Atom.family((key: string) => {
+  const [environmentId, threadId] = key.split("\u0000") as [string, string];
+  const ref = { environmentId, threadId } as ScopedThreadRef;
+  return Atom.make((get) => {
+    if (get(environmentThreadDetails.historyAtom(ref)).hasMoreHistory) return null;
+    const first = get(environmentThreadDetails.visibleTurnItemsAtom(ref)).find(
+      ({ item }) => item.type === "user_message",
+    )?.item;
+    return first?.type === "user_message" ? originalAsk(first.text) : null;
+  }).pipe(Atom.setIdleTTL(0), Atom.withLabel(`fork-thread-ask:${key}`));
+});
+const NO_ASK = Atom.make<string | null>(null);
+/** About what four lines of the card hold. */
+const ASK_PREVIEW_LENGTH = 170;
 
 export function ThreadDetailsSummary({
   threadRef,
@@ -66,8 +98,10 @@ export function ThreadDetailsSummary({
   const m = useMessages();
   const [open, toggle] = useSectionOpen("summary", true);
   const [stepsOpen, toggleSteps] = useSectionOpen("summarySteps", false);
-  const summary = useAtomValue(
-    threadSummaryAtomFamily(`${threadRef.environmentId}\u0000${threadRef.threadId}`),
+  const key = `${threadRef.environmentId}\u0000${threadRef.threadId}`;
+  const summary = useAtomValue(threadSummaryAtomFamily(key));
+  const ask = useAtomValue(
+    summary !== null && summary.about === null ? originalAskAtomFamily(key) : NO_ASK,
   );
   if (summary === null) return null;
 
@@ -127,8 +161,22 @@ export function ThreadDetailsSummary({
         {badge}
       </button>
       <div className={cn("flex flex-col gap-2 px-2.5 text-xs", !open && "hidden")}>
+        {summary.about ? (
+          <p className="wrap-anywhere text-foreground/90">{summary.about}</p>
+        ) : ask ? (
+          <OriginalAsk key={key} ask={ask} />
+        ) : null}
         {summary.summary ? (
-          <p className="wrap-anywhere text-foreground/90">{summary.summary}</p>
+          summary.about || ask ? (
+            <p className="wrap-anywhere text-muted-foreground">
+              <span className="font-medium text-foreground/80">
+                {gt({ context: "where a thread stands" })`Now`}
+              </span>{" "}
+              {summary.summary}
+            </p>
+          ) : (
+            <p className="wrap-anywhere text-foreground/90">{summary.summary}</p>
+          )
         ) : null}
         {summary.next ? (
           <p className="wrap-anywhere text-muted-foreground">
@@ -220,5 +268,29 @@ export function ThreadDetailsSummary({
         ) : null}
       </div>
     </ThreadDetailsSection>
+  );
+}
+
+function OriginalAsk({ ask }: { readonly ask: string }) {
+  const gt = useGT();
+  const [all, setAll] = useState(false);
+  const long = ask.length > ASK_PREVIEW_LENGTH;
+  return (
+    <div className="border-s-2 border-border ps-2">
+      <div className="text-2xs text-muted-foreground">{gt`Original request`}</div>
+      <p className={cn("wrap-anywhere text-foreground/90", long && !all && "line-clamp-4")}>
+        {ask}
+      </p>
+      {long ? (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll((value) => !value)}
+          className="text-2xs text-muted-foreground hover:text-foreground"
+        >
+          {all ? gt`Show less` : gt`Show more`}
+        </button>
+      ) : null}
+    </div>
   );
 }
