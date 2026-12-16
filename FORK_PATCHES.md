@@ -84,3 +84,17 @@ Changes T3's own **Settings → Labs → Boring sidebar (group by project)** as 
 
 - Touch points, all in `Sidebar.tsx`: `groupedActiveThreads` in `useSidebarThreads` (built, listed in `orderedThreads`, returned, and used for the `active` outline section); `folderGroups` and `keepEmptyFolders`; the preferred project in `startThreadInProjectFolder`; `activeRows` pushed before the `active-placeholder` marker in folder mode; the `!item.group` check where thread rows are drawn.
 - No new files or i18n keys.
+
+## About and original request in Summary
+
+Summary leads with the story. It shows the block's `about:` text, then `summary:` labelled **Now**. A block without `about:` keeps the one an earlier reply gave. A thread that never had one shows its first message as **Original request**, once its whole history is loaded.
+
+- Files: `ThreadDetailsSummary.tsx`, `threadSummary.logic.ts` and its test.
+- The agents' side of the format is the "Thread summary block" rule in `agent-skills/instructions/personal.md`.
+
+## How the last update went
+
+`v0.1.16-nightly.20261209.5954` to `v0.1.17-nightly.20261214.6195`, 16 Dec 2026. The fork before it is the tag `backup/pre-0.1.17`.
+
+- Catalogs: `.git/info/attributes` gives `translations/*.json` the local merge driver `keepcurrent` (`true`), so the rebase keeps upstream's catalogs. Afterwards run `vp run i18n:generate`, note the keys it adds to `en.json`, restore the catalogs with git, and insert only those keys after `"1cbc8b5db51b4c77"` in every file. All fork keys now sit there.
+- Run `node scripts/check-changed.ts <tag>` so the checks compare against the new base.

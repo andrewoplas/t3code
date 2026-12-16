@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { latestThreadSummary, parseThreadSummary } from "./threadSummary.logic";
+import { latestThreadSummary, originalAsk, parseThreadSummary } from "./threadSummary.logic";
 
 const BLOCK = `Done with the fix.
 
@@ -20,6 +20,7 @@ steps:
 describe("parseThreadSummary", () => {
   it("reads every field", () => {
     expect(parseThreadSummary(BLOCK)).toEqual({
+      about: null,
       summary: "Fixing OTP retry after timeout",
       status: "working",
       next: { owner: "me", action: "Run QA on staging" },
@@ -90,6 +91,17 @@ describe("parseThreadSummary", () => {
     expect(summary?.steps).toEqual([{ state: "done", text: "Synced" }]);
   });
 
+  it("reads an about that wraps and holds a colon", () => {
+    const summary = parseThreadSummary(
+      "<!-- t3-summary\nabout: A HealthPal dev asked for an endpoint.\nWhy: staff pick the wrong type.\nsummary: PR open\nstatus: done\n-->",
+    );
+    expect(summary?.about).toBe(
+      "A HealthPal dev asked for an endpoint. Why: staff pick the wrong type.",
+    );
+    expect(summary?.summary).toBe("PR open");
+    expect(summary?.status).toBe("done");
+  });
+
   it("caps the step list", () => {
     const steps = Array.from({ length: 30 }, (_, i) => `- done: Step ${i}`).join("\n");
     expect(parseThreadSummary(`<!-- t3-summary\n${steps}\n-->`)?.steps).toHaveLength(20);
@@ -113,5 +125,19 @@ describe("latestThreadSummary", () => {
 
   it("returns null when no message has a summary", () => {
     expect(latestThreadSummary([message("hello")])).toBeNull();
+  });
+});
+
+describe("originalAsk", () => {
+  it("keeps the request and drops quotes, chips and attached context", () => {
+    expect(
+      originalAsk(
+        'some one ask, please check:\n\n> hi @Drew do you have an `endpoint`?\n> thanks!\n[Thread: Old one; ref=x] [Image: a.png; ref=y]\n<t3_context version="1">\nnoise\n</t3_context>',
+      ),
+    ).toBe("some one ask, please check: hi @Drew do you have an endpoint? thanks! Old one");
+  });
+
+  it("returns null when only attachments were sent", () => {
+    expect(originalAsk("[Image: a.png; ref=y]")).toBeNull();
   });
 });
