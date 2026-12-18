@@ -7,18 +7,20 @@ import {
 } from "@t3tools/client-runtime/state/thread-list";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { useGT } from "gt-react";
-import { LayersIcon } from "lucide-react";
+import { FolderOpenIcon, LayersIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { useUiStateStore } from "../../uiStateStore";
 import { isSettledThread } from "../chat/chiefBoard.logic";
+import { useSectionOpen } from "../chat/ThreadDetailsCollapsible";
 import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { ScrollArea } from "../ui/scroll-area";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
+  combineBadges,
   railBadges,
   railProjects,
   railSelection,
@@ -64,6 +66,7 @@ export function SidebarProjectRail(props: {
 }) {
   const gt = useGT();
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
+  const [othersOpen, toggleOthers] = useSectionOpen("railOtherProjects", false);
   const { pinned, others } = railProjects(props.groups);
   if (pinned.length + others.length === 0) return null;
   const badges = railBadges([...pinned, ...others], props.threads, (thread) =>
@@ -113,7 +116,38 @@ export function SidebarProjectRail(props: {
           {pinned.length > 0 && others.length > 0 ? (
             <li aria-hidden className="my-0.5 h-px w-4 bg-sidebar-border" />
           ) : null}
-          {others.map(projectButton)}
+          {/* Unpinned projects share one folder tile, which opens in place. A lone one needs none. */}
+          {others.length < 2 ? (
+            others.map(projectButton)
+          ) : othersOpen ? (
+            <li className="list-none rounded-xl bg-sidebar-row-hover/70 py-0.5">
+              <ul className="flex flex-col items-center gap-1">
+                <RailButton label={gt`Other projects`} active={false} onClick={toggleOthers}>
+                  <FolderOpenIcon aria-hidden className="size-4" />
+                </RailButton>
+                {others.map(projectButton)}
+              </ul>
+            </li>
+          ) : (
+            <RailButton
+              label={gt`Other projects`}
+              active={others.some((group) => props.selectedKeys.includes(group.projectKey))}
+              badge={combineBadges(others.map((group) => badges.get(group.projectKey)))}
+              onClick={toggleOthers}
+            >
+              <span className="grid grid-cols-2 gap-0.5 rounded-md bg-sidebar-row-hover p-1">
+                {others.slice(0, 4).map((group) => (
+                  <ProjectFavicon
+                    key={group.projectKey}
+                    project={group}
+                    fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
+                    className="size-3 shrink-0"
+                    defer
+                  />
+                ))}
+              </span>
+            </RailButton>
+          )}
         </ul>
       </ScrollArea>
     </nav>
