@@ -1,4 +1,4 @@
-// Fork-only. What the project rail lists, and which of its projects have a thread waiting.
+// Fork-only. What the project rail lists, and the badge each project carries.
 import type { EnvironmentId } from "@t3tools/contracts";
 
 interface RailGroup {
@@ -13,36 +13,63 @@ interface RailGroup {
 interface RailThread {
   readonly environmentId: EnvironmentId;
   readonly projectId: string;
-  readonly archivedAt?: string | null;
-  readonly hasPendingApprovals: boolean;
-  readonly hasPendingUserInput: boolean;
 }
 
-/** Pinned projects, in the order the project menu lists them. */
-export function railProjects<T extends RailGroup>(groups: ReadonlyArray<T>): T[] {
-  return groups.filter((group) => group.pinned && !group.archived);
+/** Why a thread wants a look, strongest first; null when it does not. */
+export type RailThreadState = "needsYou" | "failed" | "unread" | null;
+
+/** What a project's icon carries: how many threads need you, else a failure, else unread work. */
+export type RailBadge =
+  | { readonly kind: "needsYou"; readonly count: number }
+  | { readonly kind: "failed" }
+  | { readonly kind: "unread" };
+
+/** The projects the rail lists: pinned ones first, then the rest, each in the menu's order. */
+export function railProjects<T extends RailGroup>(
+  groups: ReadonlyArray<T>,
+): { readonly pinned: T[]; readonly others: T[] } {
+  const open = groups.filter((group) => !group.archived);
+  return {
+    pinned: open.filter((group) => group.pinned),
+    others: open.filter((group) => !group.pinned),
+  };
 }
 
-/** Keys of the projects with a thread waiting for an approval or an answer. */
-export function projectsWaiting(
+/** Each project's badge, by project key. A project with nothing to show has no entry. */
+export function railBadges<T extends RailThread>(
   groups: ReadonlyArray<RailGroup>,
-  threads: ReadonlyArray<RailThread>,
-): ReadonlySet<string> {
-  const waitingProjects = new Set<string>();
-  for (const thread of threads) {
-    if (thread.archivedAt == null && (thread.hasPendingApprovals || thread.hasPendingUserInput)) {
-      waitingProjects.add(`${thread.environmentId}:${thread.projectId}`);
+  threads: ReadonlyArray<T>,
+  stateOf: (thread: T) => RailThreadState,
+): ReadonlyMap<string, RailBadge> {
+  const groupOfProject = new Map<string, string>();
+  for (const group of groups) {
+    for (const ref of group.memberProjectRefs) {
+      groupOfProject.set(`${ref.environmentId}:${ref.projectId}`, group.projectKey);
     }
   }
-  return new Set(
-    groups
-      .filter((group) =>
-        group.memberProjectRefs.some((ref) =>
-          waitingProjects.has(`${ref.environmentId}:${ref.projectId}`),
-        ),
-      )
-      .map((group) => group.projectKey),
-  );
+  const tally = new Map<string, { needsYou: number; failed: boolean; unread: boolean }>();
+  for (const thread of threads) {
+    const key = groupOfProject.get(`${thread.environmentId}:${thread.projectId}`);
+    if (key === undefined) continue;
+    const state = stateOf(thread);
+    if (state === null) continue;
+    const entry = tally.get(key) ?? { needsYou: 0, failed: false, unread: false };
+    if (state === "needsYou") entry.needsYou += 1;
+    else entry[state] = true;
+    tally.set(key, entry);
+  }
+  const badges = new Map<string, RailBadge>();
+  for (const [key, entry] of tally) {
+    badges.set(
+      key,
+      entry.needsYou > 0
+        ? { kind: "needsYou", count: entry.needsYou }
+        : entry.failed
+          ? { kind: "failed" }
+          : { kind: "unread" },
+    );
+  }
+  return badges;
 }
 
 /** A click shows only that project, or all again on the one already shown alone. */
