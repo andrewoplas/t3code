@@ -35,6 +35,17 @@ export function railProjects<T extends RailGroup>(
   };
 }
 
+/** The projects that live on `device`; all of them when no device is picked. */
+export function railGroupsOnDevice<T extends RailGroup>(
+  groups: ReadonlyArray<T>,
+  device: EnvironmentId | null,
+): ReadonlyArray<T> {
+  if (device === null) return groups;
+  return groups.filter((group) =>
+    group.memberProjectRefs.some((ref) => ref.environmentId === device),
+  );
+}
+
 /** Each project's badge, by project key. A project with nothing to show has no entry. */
 export function railBadges<T extends RailThread>(
   groups: ReadonlyArray<RailGroup>,

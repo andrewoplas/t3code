@@ -5,6 +5,7 @@ import {
   resolveThreadListRowStatus,
   threadHasUnseenCompletion,
 } from "@t3tools/client-runtime/state/thread-list";
+import type { EnvironmentId } from "@t3tools/contracts";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { useGT } from "gt-react";
 import { FolderOpenIcon, LayersIcon } from "lucide-react";
@@ -22,6 +23,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
   combineBadges,
   railBadges,
+  railGroupsOnDevice,
   railProjects,
   railSelection,
   type RailBadge,
@@ -59,6 +61,8 @@ export function SidebarProjectRail(props: {
   readonly groups: ReadonlyArray<SidebarProjectSnapshot>;
   readonly selectedKeys: ReadonlyArray<string>;
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+  /** The device tab picked above the list; the rail then lists and counts only that device. */
+  readonly device: EnvironmentId | null;
   readonly onSelect: (keys: readonly string[]) => void;
   /** Shift or Cmd/Ctrl click adds a project to the ones shown. */
   readonly onToggle: (key: string) => void;
@@ -67,9 +71,13 @@ export function SidebarProjectRail(props: {
   const gt = useGT();
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
   const [othersOpen, toggleOthers] = useSectionOpen("railOtherProjects", false);
-  const { pinned, others } = railProjects(props.groups);
+  const { pinned, others } = railProjects(railGroupsOnDevice(props.groups, props.device));
+  const threads =
+    props.device === null
+      ? props.threads
+      : props.threads.filter((thread) => thread.environmentId === props.device);
   if (pinned.length + others.length === 0) return null;
-  const badges = railBadges([...pinned, ...others], props.threads, (thread) =>
+  const badges = railBadges([...pinned, ...others], threads, (thread) =>
     threadState(
       thread,
       localLastVisitedAtById[scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))],
