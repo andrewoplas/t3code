@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   combineBadges,
   railBadges,
+  railGroupsOnDevice,
   railProjects,
   railSelection,
   type RailThreadState,
@@ -21,6 +22,23 @@ const group = (projectKey: string, pinned: boolean, archived = false) => ({
   ],
 });
 const groups = [group("kitchen", true), group("mwell", true), group("old", true, true)];
+
+describe("railGroupsOnDevice", () => {
+  const macOnly = {
+    ...group("mac-only", true),
+    memberProjectRefs: [{ environmentId: mac, projectId: "mac-only" }],
+  };
+  it("keeps only the projects on the picked device", () => {
+    expect(railGroupsOnDevice([macOnly, ...groups], win).map((g) => g.projectKey)).toEqual([
+      "kitchen",
+      "mwell",
+      "old",
+    ]);
+  });
+  it("keeps every project when no device is picked", () => {
+    expect(railGroupsOnDevice([macOnly, ...groups], null)).toHaveLength(4);
+  });
+});
 
 describe("railProjects", () => {
   it("lists pinned projects, then the others, without archived ones", () => {

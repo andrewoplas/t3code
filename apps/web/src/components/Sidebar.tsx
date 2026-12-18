@@ -3784,6 +3784,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           groups={scopeGroups}
           selectedKeys={projectScopeKeys}
           threads={listedThreads}
+          device={sidebarDevice}
           onSelect={setProjectScopeKeys}
           onToggle={toggleProjectScopeKey}
           onOpenSettings={openProjectSettings}
