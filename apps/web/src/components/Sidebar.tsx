@@ -260,6 +260,7 @@ import { Button } from "./ui/button";
 import { SidebarContent, SidebarGroup, SidebarMenuButton, useSidebarMobile } from "./ui/sidebar";
 import { textDirection } from "../textDirection";
 import { SidebarPortfolio } from "./sidebar/SidebarPortfolio"; // fork-only
+import { SidebarProjectRail } from "./sidebar/SidebarProjectRail"; // fork-only
 import {
   joinableGroups,
   openThreadGroupDialog,
@@ -3777,7 +3778,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
-      <SidebarContent
+      {/* Fork-only: the project rail sits beside the list, between the header and the footer. */}
+      <div className="flex min-h-0 flex-1">
+        <SidebarProjectRail
+          groups={scopeGroups}
+          selectedKeys={projectScopeKeys}
+          threads={listedThreads}
+          onSelect={setProjectScopeKeys}
+          onToggle={toggleProjectScopeKey}
+          onOpenSettings={openProjectSettings}
+        />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {/* Left at upstream's indentation, so updates to the list merge line for line. */}
+          {/* prettier-ignore */}
+          <SidebarContent
         ref={sidebarContentRef}
         className={cn(
           "min-h-full",
@@ -4565,7 +4579,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
         </SidebarGroup>
       </SidebarContent>
-      <SidebarPortfolio />
+          <SidebarPortfolio />
+        </div>
+      </div>
       <SidebarChromeFooter isElectron={isElectron} />
     </SidebarFolderDrop>
   );
