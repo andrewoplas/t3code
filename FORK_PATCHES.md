@@ -101,7 +101,7 @@ Summary leads with the story. It shows the block's `about:` text, then `summary:
 
 ## Project rail
 
-A narrow rail on the sidebar's left edge lists every open project by icon: an **All projects** button, the pinned projects, a divider, then the rest. A click shows one project and a second click shows all again. Shift or Cmd/Ctrl click adds a project to the ones shown, and a right click opens its settings. The rail sets the same project filter as T3's own menu, which stays in the header.
+A narrow rail on the sidebar's left edge lists every open project by icon: an **All projects** button, the pinned projects, a divider, then the rest. Two or more unpinned projects share one folder tile, as in Discord: closed, it shows up to four small icons and one badge for all of them; a click opens it in place, and the folder icon at its top closes it. Its state is kept in localStorage with the card sections (`railOtherProjects`). A click shows one project and a second click shows all again. Shift or Cmd/Ctrl click adds a project to the ones shown, and a right click opens its settings. The rail sets the same project filter as T3's own menu, which stays in the header.
 
 Each icon carries one badge:
 
@@ -113,4 +113,4 @@ Settled and archived threads count for nothing. Icons use `ProjectFavicon`'s `de
 
 - New files in `apps/web/src/components/sidebar/`: `SidebarProjectRail.tsx`, `sidebarProjectRail.logic.ts`, `sidebarProjectRail.logic.test.ts`.
 - Touch points in `Sidebar.tsx`: one import, and two wrapper `div`s around `<SidebarContent>` and `<SidebarPortfolio />`. `<SidebarContent>` carries a `prettier-ignore` comment and keeps upstream's indentation, so its 700 lines still merge line for line. Don't remove that comment.
-- i18n: 3 keys.
+- i18n: 4 keys.

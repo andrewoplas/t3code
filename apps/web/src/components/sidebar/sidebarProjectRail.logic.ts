@@ -72,6 +72,20 @@ export function railBadges<T extends RailThread>(
   return badges;
 }
 
+/** One badge for a folder of projects: the counts added up, else a failure, else unread work. */
+export function combineBadges(badges: ReadonlyArray<RailBadge | undefined>): RailBadge | undefined {
+  let count = 0;
+  let failed = false;
+  let unread = false;
+  for (const badge of badges) {
+    if (badge?.kind === "needsYou") count += badge.count;
+    else if (badge?.kind === "failed") failed = true;
+    else if (badge?.kind === "unread") unread = true;
+  }
+  if (count > 0) return { kind: "needsYou", count };
+  return failed ? { kind: "failed" } : unread ? { kind: "unread" } : undefined;
+}
+
 /** A click shows only that project, or all again on the one already shown alone. */
 export function railSelection(selected: ReadonlyArray<string>, clicked: string): string[] {
   return selected.length === 1 && selected[0] === clicked ? [] : [clicked];
