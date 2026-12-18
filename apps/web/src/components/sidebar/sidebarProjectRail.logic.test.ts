@@ -24,19 +24,16 @@ const group = (projectKey: string, pinned: boolean, archived = false) => ({
 const groups = [group("kitchen", true), group("mwell", true), group("old", true, true)];
 
 describe("railGroupsOnDevice", () => {
-  const macOnly = {
-    ...group("mac-only", true),
-    memberProjectRefs: [{ environmentId: mac, projectId: "mac-only" }],
-  };
-  it("keeps only the projects on the picked device", () => {
-    expect(railGroupsOnDevice([macOnly, ...groups], win).map((g) => g.projectKey)).toEqual([
-      "kitchen",
-      "mwell",
-      "old",
-    ]);
+  const threads = [
+    { environmentId: mac, projectId: "kitchen" },
+    { environmentId: win, projectId: "mwell" },
+  ];
+  it("keeps only the projects with a thread on the picked device", () => {
+    expect(railGroupsOnDevice(groups, win, threads).map((g) => g.projectKey)).toEqual(["mwell"]);
+    expect(railGroupsOnDevice(groups, mac, threads).map((g) => g.projectKey)).toEqual(["kitchen"]);
   });
   it("keeps every project when no device is picked", () => {
-    expect(railGroupsOnDevice([macOnly, ...groups], null)).toHaveLength(4);
+    expect(railGroupsOnDevice(groups, null, threads)).toHaveLength(3);
   });
 });
 
