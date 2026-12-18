@@ -98,3 +98,11 @@ Summary leads with the story. It shows the block's `about:` text, then `summary:
 
 - Catalogs: `.git/info/attributes` gives `translations/*.json` the local merge driver `keepcurrent` (`true`), so the rebase keeps upstream's catalogs. Afterwards run `vp run i18n:generate`, note the keys it adds to `en.json`, restore the catalogs with git, and insert only those keys after `"1cbc8b5db51b4c77"` in every file. All fork keys now sit there.
 - Run `node scripts/check-changed.ts <tag>` so the checks compare against the new base.
+
+## Pinned-project rail
+
+A narrow rail on the sidebar's left edge lists the pinned projects by icon, under an **All projects** button. A click shows one project and a second click shows all again. Shift or Cmd/Ctrl click adds a project to the ones shown, and a right click opens its settings. A dot marks a project with a thread waiting for an approval or an answer. The rail hides when nothing is pinned. It sets the same project filter as T3's own menu, which stays in the header.
+
+- New files in `apps/web/src/components/sidebar/`: `SidebarProjectRail.tsx`, `sidebarProjectRail.logic.ts`, `sidebarProjectRail.logic.test.ts`.
+- Touch points in `Sidebar.tsx`: one import, and two wrapper `div`s around `<SidebarContent>` and `<SidebarPortfolio />`. `<SidebarContent>` carries a `prettier-ignore` comment and keeps upstream's indentation, so its 700 lines still merge line for line. Don't remove that comment.
+- i18n: 2 keys.
