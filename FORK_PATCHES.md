@@ -94,10 +94,14 @@ Summary leads with the story. It shows the block's `about:` text, then `summary:
 
 ## How the last update went
 
-`v0.1.16-nightly.20261209.5954` to `v0.1.17-nightly.20261214.6195`, 16 Dec 2026. The fork before it is the tag `backup/pre-0.1.17`.
+`v0.1.17-nightly.20261214.6195` to `v0.1.17-nightly.20261218.6418`, 19 Dec 2026. The fork before it is the tag `backup/pre-1218`.
 
-- Catalogs: `.git/info/attributes` gives `translations/*.json` the local merge driver `keepcurrent` (`true`), so the rebase keeps upstream's catalogs. Afterwards run `vp run i18n:generate`, note the keys it adds to `en.json`, restore the catalogs with git, and insert only those keys after `"1cbc8b5db51b4c77"` in every file. All fork keys now sit there.
+- Catalogs: `.git/info/attributes` gives `translations/*.json` the local merge driver `keepcurrent` (`true`), so the rebase keeps upstream's catalogs. Afterwards run `vp run i18n:generate`, note the keys it adds to `en.json`, restore the catalogs with git, and insert only those keys after `"1cbc8b5db51b4c77"` in every file. All fork keys sit there.
 - Run `node scripts/check-changed.ts <tag>` so the checks compare against the new base.
+- Rebase on a side branch (`update/<date>`), then fast-forward `misc/custom-frontend` and push with `--force-with-lease`. Build into `apps/web/dist` only once the app runs the new version.
+- An interrupted rebase can leave untracked folders from the new tag (`.repos/alchemy` is 25,000 files). Abort, delete them, and start again.
+- What conflicted this time: the `summary` entries in `threadDetailsItems.ts`, the wrapper in `TimelineAssistantRows.tsx`, a fork import in `Sidebar.tsx`, and `vite.config.ts`. Upstream also renamed `resolveThreadListV2RowStatus` to `resolveThreadListRowStatus`.
+- `<ChatMarkdown>` in `TimelineAssistantRows.tsx` now carries a `prettier-ignore` comment inside the fork's `<NextActionContext>`, like `<SidebarContent>`. Don't remove either comment.
 
 ## Project rail
 

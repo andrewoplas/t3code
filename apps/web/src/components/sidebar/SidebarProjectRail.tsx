@@ -2,7 +2,7 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import {
-  resolveThreadListV2RowStatus,
+  resolveThreadListRowStatus,
   threadHasUnseenCompletion,
 } from "@t3tools/client-runtime/state/thread-list";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
@@ -37,7 +37,7 @@ function threadState(
   localLastVisitedAt: string | undefined,
 ): RailThreadState {
   if (thread.archivedAt != null || isSettledThread(thread)) return null;
-  const status = resolveThreadListV2RowStatus(thread);
+  const status = resolveThreadListRowStatus(thread);
   if (
     status === "input" ||
     status === "approval" ||

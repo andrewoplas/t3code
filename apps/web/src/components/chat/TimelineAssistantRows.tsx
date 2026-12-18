@@ -79,7 +79,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             >
               {/* Fork-only wrapper. Left at upstream's indentation, so updates merge line for line. */}
               {/* prettier-ignore */}
-            <ChatMarkdown
+              <ChatMarkdown
               text={messageText}
               renderInsights
               previewMarkdownFences
