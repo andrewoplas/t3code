@@ -2,6 +2,7 @@ import { EnvironmentId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  combineBadges,
   railBadges,
   railProjects,
   railSelection,
@@ -72,5 +73,22 @@ describe("railSelection", () => {
     expect(railSelection(["kitchen"], "mwell")).toEqual(["mwell"]);
     expect(railSelection(["mwell"], "mwell")).toEqual([]);
     expect(railSelection(["mwell", "kitchen"], "mwell")).toEqual(["mwell"]);
+  });
+});
+
+describe("combineBadges", () => {
+  it("adds up counts, and falls back to a failure, then unread work", () => {
+    expect(
+      combineBadges([
+        { kind: "needsYou", count: 2 },
+        { kind: "failed" },
+        { kind: "needsYou", count: 4 },
+      ]),
+    ).toEqual({ kind: "needsYou", count: 6 });
+    expect(combineBadges([{ kind: "unread" }, undefined, { kind: "failed" }])).toEqual({
+      kind: "failed",
+    });
+    expect(combineBadges([{ kind: "unread" }, undefined])).toEqual({ kind: "unread" });
+    expect(combineBadges([undefined])).toBeUndefined();
   });
 });
