@@ -1,7 +1,12 @@
 import { EnvironmentId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { projectsWaiting, railProjects, railSelection } from "./sidebarProjectRail.logic";
+import {
+  railBadges,
+  railProjects,
+  railSelection,
+  type RailThreadState,
+} from "./sidebarProjectRail.logic";
 
 const mac = EnvironmentId.make("mac");
 const win = EnvironmentId.make("win");
@@ -17,30 +22,47 @@ const group = (projectKey: string, pinned: boolean, archived = false) => ({
 const groups = [group("kitchen", true), group("mwell", true), group("old", true, true)];
 
 describe("railProjects", () => {
-  it("lists pinned projects that are not archived", () => {
-    expect(railProjects([...groups, group("loose", false)]).map((g) => g.projectKey)).toEqual([
-      "kitchen",
-      "mwell",
-    ]);
+  it("lists pinned projects, then the others, without archived ones", () => {
+    const { pinned, others } = railProjects([group("loose", false), ...groups]);
+    expect(pinned.map((g) => g.projectKey)).toEqual(["kitchen", "mwell"]);
+    expect(others.map((g) => g.projectKey)).toEqual(["loose"]);
   });
 });
 
-describe("projectsWaiting", () => {
-  it("marks a project when a thread on any of its devices waits", () => {
-    const thread = { hasPendingApprovals: false, hasPendingUserInput: false, archivedAt: null };
-    expect(
-      projectsWaiting(groups, [
-        { ...thread, environmentId: win, projectId: "mwell", hasPendingUserInput: true },
-        { ...thread, environmentId: mac, projectId: "kitchen" },
-        {
-          ...thread,
-          environmentId: mac,
-          projectId: "old",
-          hasPendingApprovals: true,
-          archivedAt: "x",
-        },
-      ]),
-    ).toEqual(new Set(["mwell"]));
+describe("railBadges", () => {
+  const thread = (environmentId: EnvironmentId, projectId: string, state: RailThreadState) => ({
+    environmentId,
+    projectId,
+    state,
+  });
+
+  it("counts threads that need you across a project's devices", () => {
+    const badges = railBadges(
+      groups,
+      [
+        thread(win, "mwell", "needsYou"),
+        thread(mac, "mwell", "needsYou"),
+        thread(mac, "mwell", "failed"),
+        thread(mac, "kitchen", null),
+        thread(mac, "unknown", "needsYou"),
+      ],
+      (t) => t.state,
+    );
+    expect([...badges]).toEqual([["mwell", { kind: "needsYou", count: 2 }]]);
+  });
+
+  it("shows a failure before unread work", () => {
+    const badges = railBadges(
+      groups,
+      [
+        thread(mac, "mwell", "unread"),
+        thread(mac, "mwell", "failed"),
+        thread(mac, "kitchen", "unread"),
+      ],
+      (t) => t.state,
+    );
+    expect(badges.get("mwell")).toEqual({ kind: "failed" });
+    expect(badges.get("kitchen")).toEqual({ kind: "unread" });
   });
 });
 

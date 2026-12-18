@@ -1,5 +1,10 @@
-// Fork-only: a narrow rail of pinned projects beside the thread list. A click shows one project.
+// Fork-only: a narrow rail of projects beside the thread list, pinned ones first. A click shows one.
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
+import {
+  resolveThreadListV2RowStatus,
+  threadHasUnseenCompletion,
+} from "@t3tools/client-runtime/state/thread-list";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { useGT } from "gt-react";
 import { LayersIcon } from "lucide-react";
@@ -7,10 +12,46 @@ import type { ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
+import { useUiStateStore } from "../../uiStateStore";
+import { isSettledThread } from "../chat/chiefBoard.logic";
+import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { ScrollArea } from "../ui/scroll-area";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { projectsWaiting, railProjects, railSelection } from "./sidebarProjectRail.logic";
+import {
+  railBadges,
+  railProjects,
+  railSelection,
+  type RailBadge,
+  type RailThreadState,
+} from "./sidebarProjectRail.logic";
+
+/**
+ * A thread needs you when it waits on an approval, an answer or a limit, or when its agent set the
+ * 🔴 circle on its title. Settled and archived threads are out of the way and count for nothing.
+ */
+function threadState(
+  thread: EnvironmentThreadShell,
+  localLastVisitedAt: string | undefined,
+): RailThreadState {
+  if (thread.archivedAt != null || isSettledThread(thread)) return null;
+  const status = resolveThreadListV2RowStatus(thread);
+  if (
+    status === "input" ||
+    status === "approval" ||
+    status === "request" ||
+    status === "limited" ||
+    thread.title.trimStart().startsWith("🔴")
+  ) {
+    return "needsYou";
+  }
+  if (status === "failed") return "failed";
+  const seen = {
+    ...thread,
+    lastVisitedAt: resolveThreadLastVisitedAt(thread.lastVisitedAt, localLastVisitedAt),
+  };
+  return status === "ready" && threadHasUnseenCompletion(seen) ? "unread" : null;
+}
 
 export function SidebarProjectRail(props: {
   readonly groups: ReadonlyArray<SidebarProjectSnapshot>;
@@ -22,12 +63,40 @@ export function SidebarProjectRail(props: {
   readonly onOpenSettings: (group: SidebarProjectSnapshot) => void;
 }) {
   const gt = useGT();
-  const pinned = railProjects(props.groups);
-  if (pinned.length === 0) return null;
-  const waiting = projectsWaiting(pinned, props.threads);
+  const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
+  const { pinned, others } = railProjects(props.groups);
+  if (pinned.length + others.length === 0) return null;
+  const badges = railBadges([...pinned, ...others], props.threads, (thread) =>
+    threadState(
+      thread,
+      localLastVisitedAtById[scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))],
+    ),
+  );
+  const projectButton = (group: SidebarProjectSnapshot) => (
+    <RailButton
+      key={group.projectKey}
+      label={group.displayName}
+      active={props.selectedKeys.includes(group.projectKey)}
+      badge={badges.get(group.projectKey)}
+      onClick={(event) =>
+        event.shiftKey || event.metaKey || event.ctrlKey
+          ? props.onToggle(group.projectKey)
+          : props.onSelect(railSelection(props.selectedKeys, group.projectKey))
+      }
+      onContextMenu={() => props.onOpenSettings(group)}
+    >
+      <ProjectFavicon
+        project={group}
+        fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
+        className="size-5 shrink-0"
+        // Loads an icon only once its button has been on screen for a moment, as the menu does.
+        defer
+      />
+    </RailButton>
+  );
   return (
     <nav
-      aria-label={gt`Pinned projects`}
+      aria-label={gt`Projects`}
       className="flex w-11 shrink-0 flex-col border-e border-sidebar-border/60"
     >
       <ScrollArea hideScrollbars className="min-h-0 flex-1">
@@ -40,26 +109,11 @@ export function SidebarProjectRail(props: {
             <LayersIcon aria-hidden className="size-4" />
           </RailButton>
           <li aria-hidden className="my-0.5 h-px w-4 bg-sidebar-border" />
-          {pinned.map((group) => (
-            <RailButton
-              key={group.projectKey}
-              label={group.displayName}
-              active={props.selectedKeys.includes(group.projectKey)}
-              waiting={waiting.has(group.projectKey)}
-              onClick={(event) =>
-                event.shiftKey || event.metaKey || event.ctrlKey
-                  ? props.onToggle(group.projectKey)
-                  : props.onSelect(railSelection(props.selectedKeys, group.projectKey))
-              }
-              onContextMenu={() => props.onOpenSettings(group)}
-            >
-              <ProjectFavicon
-                project={group}
-                fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
-                className="size-5 shrink-0"
-              />
-            </RailButton>
-          ))}
+          {pinned.map(projectButton)}
+          {pinned.length > 0 && others.length > 0 ? (
+            <li aria-hidden className="my-0.5 h-px w-4 bg-sidebar-border" />
+          ) : null}
+          {others.map(projectButton)}
         </ul>
       </ScrollArea>
     </nav>
@@ -69,12 +123,21 @@ export function SidebarProjectRail(props: {
 function RailButton(props: {
   readonly label: string;
   readonly active: boolean;
-  readonly waiting?: boolean;
+  readonly badge?: RailBadge | undefined;
   readonly onClick: (event: React.MouseEvent) => void;
   readonly onContextMenu?: () => void;
   readonly children: ReactNode;
 }) {
   const gt = useGT();
+  const badge = props.badge;
+  const badgeText =
+    badge === undefined
+      ? null
+      : badge.kind === "needsYou"
+        ? gt`${{ count: badge.count }} need you`
+        : badge.kind === "failed"
+          ? gt`a thread failed`
+          : gt`finished, not read yet`;
   return (
     <li className="relative list-none">
       {/* A bar on the rail's edge marks the project shown. */}
@@ -83,14 +146,12 @@ function RailButton(props: {
       ) : null}
       <SharedTooltipTrigger
         side="right"
-        label={props.label}
+        label={badgeText === null ? props.label : `${props.label} · ${badgeText}`}
         render={
           <button
             type="button"
             aria-pressed={props.active}
-            aria-label={
-              props.waiting ? gt`${{ project: props.label }}, waiting for you` : props.label
-            }
+            aria-label={badgeText === null ? props.label : `${props.label}, ${badgeText}`}
             onClick={props.onClick}
             onContextMenu={(event) => {
               if (!props.onContextMenu) return;
@@ -105,11 +166,18 @@ function RailButton(props: {
         }
       >
         {props.children}
-        {props.waiting ? (
+        {badge?.kind === "unread" ? (
           <span
             aria-hidden
-            className="absolute end-1 top-1 size-2 rounded-full bg-warning ring-2 ring-sidebar"
+            className="absolute end-1 top-1 size-2 rounded-full bg-success ring-2 ring-sidebar"
           />
+        ) : badge ? (
+          <span
+            aria-hidden
+            className="absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-3xs leading-none font-semibold text-white tabular-nums ring-2 ring-sidebar"
+          >
+            {badge.kind === "failed" ? "!" : badge.count > 9 ? "9+" : badge.count}
+          </span>
         ) : null}
       </SharedTooltipTrigger>
     </li>
