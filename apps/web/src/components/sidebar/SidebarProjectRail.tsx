@@ -71,11 +71,11 @@ export function SidebarProjectRail(props: {
   const gt = useGT();
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
   const [othersOpen, toggleOthers] = useSectionOpen("railOtherProjects", false);
-  const { pinned, others } = railProjects(railGroupsOnDevice(props.groups, props.device));
   const threads =
     props.device === null
       ? props.threads
       : props.threads.filter((thread) => thread.environmentId === props.device);
+  const { pinned, others } = railProjects(railGroupsOnDevice(props.groups, props.device, threads));
   if (pinned.length + others.length === 0) return null;
   const badges = railBadges([...pinned, ...others], threads, (thread) =>
     threadState(

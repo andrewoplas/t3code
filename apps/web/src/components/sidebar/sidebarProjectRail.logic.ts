@@ -35,14 +35,23 @@ export function railProjects<T extends RailGroup>(
   };
 }
 
-/** The projects that live on `device`; all of them when no device is picked. */
+/**
+ * The projects with a thread on `device`; all of them when no device is picked. A project that
+ * is only set up on a device, with no thread there, stays off that device's rail, as the list
+ * hides its empty folder.
+ */
 export function railGroupsOnDevice<T extends RailGroup>(
   groups: ReadonlyArray<T>,
   device: EnvironmentId | null,
+  threads: ReadonlyArray<RailThread>,
 ): ReadonlyArray<T> {
   if (device === null) return groups;
+  const used = new Set<string>();
+  for (const thread of threads) {
+    if (thread.environmentId === device) used.add(thread.projectId);
+  }
   return groups.filter((group) =>
-    group.memberProjectRefs.some((ref) => ref.environmentId === device),
+    group.memberProjectRefs.some((ref) => ref.environmentId === device && used.has(ref.projectId)),
   );
 }
 
