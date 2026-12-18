@@ -77,7 +77,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             >
               {/* Fork-only wrapper. Left at upstream's indentation, so updates merge line for line. */}
               {/* prettier-ignore */}
-            <ChatMarkdown
+              <ChatMarkdown
               text={messageText}
               // Adding offsets only at completion replaces static list HTML and clears selections.
               speechOffsets={ctx.readAloudEnabled && !emptyResponse}
