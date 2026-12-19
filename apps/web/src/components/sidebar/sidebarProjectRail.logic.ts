@@ -36,9 +36,9 @@ export function railProjects<T extends RailGroup>(
 }
 
 /**
- * The projects with a thread on `device`; all of them when no device is picked. A project that
- * is only set up on a device, with no thread there, stays off that device's rail, as the list
- * hides its empty folder.
+ * The projects the rail lists for `device`; all of them when no device is picked. A project
+ * must be set up on the device. One whose threads all sit on another device stays off this
+ * rail; one with no loaded thread anywhere (settled threads are not loaded) stays on it.
  */
 export function railGroupsOnDevice<T extends RailGroup>(
   groups: ReadonlyArray<T>,
@@ -46,13 +46,14 @@ export function railGroupsOnDevice<T extends RailGroup>(
   threads: ReadonlyArray<RailThread>,
 ): ReadonlyArray<T> {
   if (device === null) return groups;
-  const used = new Set<string>();
-  for (const thread of threads) {
-    if (thread.environmentId === device) used.add(thread.projectId);
-  }
-  return groups.filter((group) =>
-    group.memberProjectRefs.some((ref) => ref.environmentId === device && used.has(ref.projectId)),
-  );
+  const used = new Set(threads.map((thread) => `${thread.environmentId}:${thread.projectId}`));
+  const isUsed = (ref: RailGroup["memberProjectRefs"][number]) =>
+    used.has(`${ref.environmentId}:${ref.projectId}`);
+  return groups.filter((group) => {
+    const here = group.memberProjectRefs.filter((ref) => ref.environmentId === device);
+    if (here.length === 0) return false;
+    return here.some(isUsed) || !group.memberProjectRefs.some(isUsed);
+  });
 }
 
 /** Each project's badge, by project key. A project with nothing to show has no entry. */
