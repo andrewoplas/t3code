@@ -129,34 +129,74 @@ export function SidebarProjectRail(props: {
           {/* Unpinned projects share one folder tile, which opens in place. A lone one needs none. */}
           {others.length < 2 ? (
             others.map(projectButton)
-          ) : othersOpen ? (
-            <li className="list-none rounded-xl bg-sidebar-row-hover/70 py-0.5">
-              <ul className="flex flex-col items-center gap-1">
-                <RailButton label={gt`Other projects`} active={false} onClick={toggleOthers}>
-                  <FolderOpenIcon aria-hidden className="size-4" />
+          ) : (
+            <li
+              className={cn(
+                "list-none rounded-xl py-0.5 transition-colors duration-200 ease-out motion-reduce:transition-none",
+                othersOpen ? "bg-sidebar-row-hover/70" : "bg-transparent",
+              )}
+            >
+              <ul className="flex flex-col items-center">
+                <RailButton
+                  label={gt`Other projects`}
+                  active={
+                    !othersOpen &&
+                    others.some((group) => props.selectedKeys.includes(group.projectKey))
+                  }
+                  badge={
+                    othersOpen
+                      ? undefined
+                      : combineBadges(others.map((group) => badges.get(group.projectKey)))
+                  }
+                  onClick={toggleOthers}
+                >
+                  {/* The closed tile's icons and the open folder swap places as it opens. */}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "grid grid-cols-2 gap-0.5 rounded-md bg-sidebar-row-hover p-1 transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none",
+                      othersOpen && "scale-50 opacity-0",
+                    )}
+                  >
+                    {others.slice(0, 4).map((group) => (
+                      <ProjectFavicon
+                        key={group.projectKey}
+                        project={group}
+                        fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
+                        className="size-3 shrink-0"
+                        defer
+                      />
+                    ))}
+                  </span>
+                  <FolderOpenIcon
+                    aria-hidden
+                    className={cn(
+                      "absolute size-4 transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none",
+                      !othersOpen && "scale-50 opacity-0",
+                    )}
+                  />
                 </RailButton>
-                {others.map(projectButton)}
+                {/* The row grows from nothing, so the projects slide out from under the tile. */}
+                <li
+                  inert={!othersOpen}
+                  className={cn(
+                    "grid list-none transition-[grid-template-rows,opacity] duration-250 ease-out motion-reduce:transition-none",
+                    othersOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+                  )}
+                >
+                  <div className="min-h-0 overflow-y-clip">
+                    <ul
+                      className={cn(
+                        "flex flex-col items-center gap-1 pt-1 transition-[translate] duration-250 ease-out motion-reduce:transition-none",
+                        !othersOpen && "-translate-y-2",
+                      )}
+                    >
+                      {others.map(projectButton)}
+                    </ul>
+                  </div>
+                </li>
               </ul>
             </li>
-          ) : (
-            <RailButton
-              label={gt`Other projects`}
-              active={others.some((group) => props.selectedKeys.includes(group.projectKey))}
-              badge={combineBadges(others.map((group) => badges.get(group.projectKey)))}
-              onClick={toggleOthers}
-            >
-              <span className="grid grid-cols-2 gap-0.5 rounded-md bg-sidebar-row-hover p-1">
-                {others.slice(0, 4).map((group) => (
-                  <ProjectFavicon
-                    key={group.projectKey}
-                    project={group}
-                    fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
-                    className="size-3 shrink-0"
-                    defer
-                  />
-                ))}
-              </span>
-            </RailButton>
           )}
         </ul>
       </ScrollArea>
