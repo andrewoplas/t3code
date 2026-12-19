@@ -75,7 +75,9 @@ export function SidebarProjectRail(props: {
     props.device === null
       ? props.threads
       : props.threads.filter((thread) => thread.environmentId === props.device);
-  const { pinned, others } = railProjects(railGroupsOnDevice(props.groups, props.device, threads));
+  const { pinned, others } = railProjects(
+    railGroupsOnDevice(props.groups, props.device, props.threads),
+  );
   if (pinned.length + others.length === 0) return null;
   const badges = railBadges([...pinned, ...others], threads, (thread) =>
     threadState(

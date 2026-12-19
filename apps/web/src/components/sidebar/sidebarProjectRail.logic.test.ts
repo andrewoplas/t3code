@@ -24,16 +24,32 @@ const group = (projectKey: string, pinned: boolean, archived = false) => ({
 const groups = [group("kitchen", true), group("mwell", true), group("old", true, true)];
 
 describe("railGroupsOnDevice", () => {
+  const macOnly = {
+    ...group("mac-only", false),
+    memberProjectRefs: [{ environmentId: mac, projectId: "mac-only" }],
+  };
+  const all = [...groups, macOnly];
   const threads = [
     { environmentId: mac, projectId: "kitchen" },
     { environmentId: win, projectId: "mwell" },
+    { environmentId: mac, projectId: "mwell" },
   ];
-  it("keeps only the projects with a thread on the picked device", () => {
-    expect(railGroupsOnDevice(groups, win, threads).map((g) => g.projectKey)).toEqual(["mwell"]);
-    expect(railGroupsOnDevice(groups, mac, threads).map((g) => g.projectKey)).toEqual(["kitchen"]);
+  it("drops a project whose threads all sit on another device", () => {
+    expect(railGroupsOnDevice(all, win, threads).map((g) => g.projectKey)).toEqual([
+      "mwell",
+      "old",
+    ]);
+  });
+  it("keeps a project set up on the device that has no loaded thread anywhere", () => {
+    expect(railGroupsOnDevice(all, mac, threads).map((g) => g.projectKey)).toEqual([
+      "kitchen",
+      "mwell",
+      "old",
+      "mac-only",
+    ]);
   });
   it("keeps every project when no device is picked", () => {
-    expect(railGroupsOnDevice(groups, null, threads)).toHaveLength(3);
+    expect(railGroupsOnDevice(all, null, threads)).toHaveLength(4);
   });
 });
 
