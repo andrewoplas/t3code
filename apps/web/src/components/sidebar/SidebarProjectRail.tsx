@@ -23,7 +23,8 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
   combineBadges,
   railBadges,
-  railGroupsOnDevice,
+  railDevices,
+  railGroupsOnDevices,
   railProjects,
   railSelection,
   type RailBadge,
@@ -63,6 +64,8 @@ export function SidebarProjectRail(props: {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   /** The device tab picked above the list; the rail then lists and counts only that device. */
   readonly device: EnvironmentId | null;
+  /** Connected devices, by id. A project only on a disconnected one leaves the rail. */
+  readonly connectedDevices: ReadonlyMap<EnvironmentId, string>;
   readonly onSelect: (keys: readonly string[]) => void;
   /** Shift or Cmd/Ctrl click adds a project to the ones shown. */
   readonly onToggle: (key: string) => void;
@@ -71,12 +74,13 @@ export function SidebarProjectRail(props: {
   const gt = useGT();
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
   const [othersOpen, toggleOthers] = useSectionOpen("railOtherProjects", false);
+  const devices = railDevices(props.device, new Set(props.connectedDevices.keys()));
   const threads =
-    props.device === null
+    devices === null
       ? props.threads
-      : props.threads.filter((thread) => thread.environmentId === props.device);
+      : props.threads.filter((thread) => devices.has(thread.environmentId));
   const { pinned, others } = railProjects(
-    railGroupsOnDevice(props.groups, props.device, props.threads),
+    railGroupsOnDevices(props.groups, devices, props.threads),
   );
   if (pinned.length + others.length === 0) return null;
   const badges = railBadges([...pinned, ...others], threads, (thread) =>
