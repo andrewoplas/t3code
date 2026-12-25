@@ -70,6 +70,8 @@ With two or more devices connected, tabs above the thread list show **All** or o
 
 The sidebar already scopes threads by a set of `<environment>:<project>` keys, so the picked device only narrows that set. Pinned, Active, Working, Snoozed, Settled and search all follow it, and it combines with the project filter. Opening a thread the tabs hide switches back to **All**, as T3 does for its project filter.
 
+While one device is connected, thread rows drop its name (`rowDeviceLabel`, passed as `environmentLabel` at both row call sites in `Sidebar.tsx`). Threads left from a disconnected device keep theirs.
+
 - New files in `apps/web/src/components/sidebar/`: `SidebarDeviceSwitch.tsx`, `sidebarDevice.logic.ts`, `sidebarDevice.logic.test.ts`.
 - Touch points, all in `Sidebar.tsx`: one import; `chosenScopeProjectKeys` renamed to `pickedScopeProjectKeys` where it is built, then rebuilt by `useSidebarDevice` after `listedThreads`; `setSidebarDevice(null)` in the reveal effect; `searchedEnvironmentIds` passed to `useThreadSearch`; `<SidebarDeviceSwitch>` after `<SidebarThreadHeader>`.
 - i18n: 3 keys inserted after `"643a4e5e7965e0ff"`.
