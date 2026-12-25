@@ -1845,7 +1845,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   // The pin sits after a leading project icon, where it sat before the line could be arranged.
   const leadingTopTokens = topTokens[0]?.id === "projectIcon" ? 1 : 0;
   // Fork-only: a row with no device name is slim. A grouped row then moves the items under its
-  // title to the end of the title's line, and a card trims its padding.
+  // title to the end of the title's line, and a card
+  // trims its padding and the gap between its lines.
   const slim = props.environmentLabel === null;
   const joinsTitleLine =
     slim &&
@@ -1878,7 +1879,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     titleLine,
     reservesWrappedTitle: titleWraps && !titleGrows,
   });
-  const cardHeight = `${slim ? fullCardHeight - 0.5 : fullCardHeight}rem`;
+  // Slim drops 4px of padding, and the 4px above the middle line when there is one.
+  const slimSaving = slim ? (middleFolds ? 0.25 : 0.5) : 0;
+  const cardHeight = `${fullCardHeight - slimSaving}rem`;
   const shows = (id: SidebarRowItemId) => !props.layout.hidden.some((token) => token.id === id);
 
   if (variant !== "card") {
@@ -2229,7 +2232,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         <div
           className={cn(
             "relative z-10 px-(--sidebar-row-content-inset)",
-            slim ? "py-1" : "py-(--sidebar-content-inset)",
+            slim ? "py-1.5" : "py-(--sidebar-content-inset)",
             titleGrows ? "min-h-(--sidebar-card-height)" : "h-(--sidebar-card-height)",
           )}
           style={{ "--sidebar-card-height": cardHeight } as CSSProperties}
@@ -2356,7 +2359,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           {middleFolds ? null : (
             <div
               className={cn(
-                "mt-1 flex min-w-0 gap-1.5 overflow-x-clip",
+                "flex min-w-0 gap-1.5 overflow-x-clip",
+                !slim && "mt-1",
                 LINE_BADGE_ROOM_CLASS_NAME,
                 titleWraps && titleLine === "middle"
                   ? titleGrows
