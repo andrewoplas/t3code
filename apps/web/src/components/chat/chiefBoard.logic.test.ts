@@ -44,34 +44,25 @@ describe("chiefBoardRows", () => {
   it("lists the group's other threads, needing you first, then working, then newest", () => {
     const threads = [
       lead,
-      shell({
-        id: "a",
-        title: "🟢 SPEC-1 · done",
-        settledAt: "x",
-        updatedAt: "2026-12-10T05:00:00Z",
-      }),
-      shell({ id: "b", title: "🟡 SPEC-2 · building", updatedAt: "2026-12-10T01:00:00Z" }),
-      shell({ id: "c", title: "🔴 SPEC-3 · blocked", updatedAt: "2026-12-09T00:00:00Z" }),
-      shell({ id: "d", title: "SPEC-4 · open", updatedAt: "2026-12-10T03:00:00Z" }),
-      shell({ id: "e", title: "Other group", group: { id: "g2", name: "x" } }),
-      shell({ id: "f", title: "Archived", archivedAt: "x" }),
+      shell({ id: "a", settledAt: "x", updatedAt: "2026-12-10T05:00:00Z" }),
+      shell({ id: "b", updatedAt: "2026-12-10T01:00:00Z" }),
+      shell({ id: "c", updatedAt: "2026-12-09T00:00:00Z" }),
+      shell({ id: "d", updatedAt: "2026-12-10T03:00:00Z" }),
+      shell({ id: "e", group: { id: "g2", name: "x" } }),
+      shell({ id: "f", archivedAt: "x" }),
     ];
-    const rows = chiefBoardRows(threads, lead, "g1", (thread) => thread.id === "b");
-    expect(rows.map((row) => [row.thread.id, row.state, row.circle, row.label])).toEqual([
-      ["c", "needsYou", "🔴", "SPEC-3 · blocked"],
-      ["b", "working", "🟡", "SPEC-2 · building"],
-      ["d", "open", null, "SPEC-4 · open"],
-      ["a", "settled", "🟢", "SPEC-1 · done"],
-    ]);
-  });
-
-  it("puts a thread waiting on approval in needs you", () => {
     const rows = chiefBoardRows(
-      [shell({ id: "a", title: "🟡 SPEC-1", hasPendingApprovals: true })],
+      threads,
       lead,
       "g1",
-      () => true,
+      (thread) => thread.id === "b",
+      (thread) => (thread.id === "c" ? "needsYou" : thread.id === "d" ? "waiting" : null),
     );
-    expect(rows[0]?.state).toBe("needsYou");
+    expect(rows.map((row) => [row.thread.id, row.state, row.status])).toEqual([
+      ["c", "needsYou", "needsYou"],
+      ["b", "working", null],
+      ["d", "open", "waiting"],
+      ["a", "settled", null],
+    ]);
   });
 });

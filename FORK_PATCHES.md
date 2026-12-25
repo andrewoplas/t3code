@@ -125,3 +125,13 @@ Settled and archived threads count for nothing. Icons use `ProjectFavicon`'s `de
 - New files in `apps/web/src/components/sidebar/`: `SidebarProjectRail.tsx`, `sidebarProjectRail.logic.ts`, `sidebarProjectRail.logic.test.ts`.
 - Touch points in `Sidebar.tsx`: one import, and two wrapper `div`s around `<SidebarContent>` and `<SidebarPortfolio />`. `<SidebarContent>` carries a `prettier-ignore` comment and keeps upstream's indentation, so its 700 lines still merge line for line. Don't remove that comment.
 - i18n: 4 keys.
+
+## Chat status colors
+
+A thread row has a colored edge for its chat's status: red needs you (with a soft tint), yellow working, blue waiting on someone else, green finished, none when paused or unknown. A collapsed group shows its most urgent color, and the hover card says the status and next step in words. The project rail's count and the chief board use the same status.
+
+- Source: `~/Documents/Knowledge/Portfolio/thread-status.json`, written by the Portfolio map (`scripts/thread_status.py` and `scripts/chat_status.py` in agent-skills) and read every 5 seconds while the window is visible. T3's own live state (a pending request, a running turn) comes first, then the file, then a 🔴🟡🟢 still on the raw title, which is all a chat on another machine has.
+- Titles: `presentThreadShell` in `packages/client-runtime/src/state/models.ts` drops a leading status circle from thread and group names, so no screen shows it. The raw title stays in `source.title`.
+- New files in `apps/web/src/components/sidebar/`: `chatStatus.tsx`, `chatStatus.logic.ts`, `chatStatus.logic.test.ts`.
+- Touch points: `SidebarThreadRow.tsx` (one import, `chatStatusLabel`, `<ChatStatusEdge>` in both row shapes, `<ChatStatusDetail>` in the hover card), `SidebarThreadGroup.tsx` (one import, `<ChatStatusGroupEdge>`), and `models.ts`.
+- i18n: 3 keys.

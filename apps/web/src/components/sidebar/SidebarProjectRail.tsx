@@ -20,6 +20,8 @@ import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { ScrollArea } from "../ui/scroll-area";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { useChatStatusRecords, useChatStatusRefresh } from "./chatStatus";
+import { resolveChatStatus, type ChatStatusRecord } from "./chatStatus.logic";
 import {
   combineBadges,
   railBadges,
@@ -31,25 +33,15 @@ import {
   type RailThreadState,
 } from "./sidebarProjectRail.logic";
 
-/**
- * A thread needs you when it waits on an approval, an answer or a limit, or when its agent set the
- * 🔴 circle on its title. Settled and archived threads are out of the way and count for nothing.
- */
+/** A thread's badge. Settled and archived threads are out of the way and count for nothing. */
 function threadState(
   thread: EnvironmentThreadShell,
+  record: ChatStatusRecord | undefined,
   localLastVisitedAt: string | undefined,
 ): RailThreadState {
   if (thread.archivedAt != null || isSettledThread(thread)) return null;
+  if (resolveChatStatus(thread, record) === "needsYou") return "needsYou";
   const status = resolveThreadListRowStatus(thread);
-  if (
-    status === "input" ||
-    status === "approval" ||
-    status === "request" ||
-    status === "limited" ||
-    thread.title.trimStart().startsWith("🔴")
-  ) {
-    return "needsYou";
-  }
   if (status === "failed") return "failed";
   const seen = {
     ...thread,
@@ -73,6 +65,8 @@ export function SidebarProjectRail(props: {
 }) {
   const gt = useGT();
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
+  useChatStatusRefresh();
+  const records = useChatStatusRecords();
   const [othersOpen, toggleOthers] = useSectionOpen("railOtherProjects", false);
   const devices = railDevices(props.device, new Set(props.connectedDevices.keys()));
   const threads =
@@ -86,6 +80,7 @@ export function SidebarProjectRail(props: {
   const badges = railBadges([...pinned, ...others], threads, (thread) =>
     threadState(
       thread,
+      records.get(thread.id),
       localLastVisitedAtById[scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))],
     ),
   );

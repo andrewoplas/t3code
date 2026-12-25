@@ -61,6 +61,7 @@ import {
   TopStatusIcon,
   resolveThreadStatusPresentation,
 } from "./SidebarThreadRow";
+import { ChatStatusGroupEdge } from "./chatStatus"; // fork-only
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
@@ -382,6 +383,7 @@ export function SidebarThreadGroup(props: {
         setMenuOpen(true);
       }}
     >
+      {collapsed ? <ChatStatusGroupEdge threads={members} /> : null}
       <button
         type="button"
         data-sidebar-row={id}
