@@ -58,6 +58,19 @@ export function deviceProjectKeys(input: {
   return keys;
 }
 
+/**
+ * The device name a thread's row shows. With one device connected, its own threads need none; a
+ * thread left from a disconnected device keeps its name, since that is the odd one out.
+ */
+export function rowDeviceLabel(
+  labels: ReadonlyMap<EnvironmentId, string>,
+  connected: ReadonlyMap<EnvironmentId, string>,
+  environmentId: EnvironmentId,
+): string | null {
+  if (connected.size === 1 && connected.has(environmentId)) return null;
+  return labels.get(environmentId) ?? null;
+}
+
 /** Devices with a thread waiting for an approval or an answer. */
 export function devicesWaiting(
   threads: ReadonlyArray<ThreadAttention>,

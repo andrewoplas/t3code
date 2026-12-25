@@ -280,7 +280,7 @@ import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarDeviceSwitch, useSidebarDevice } from "./sidebar/SidebarDeviceSwitch"; // fork-only
-import { deviceProjectKeys } from "./sidebar/sidebarDevice.logic"; // fork-only
+import { deviceProjectKeys, rowDeviceLabel } from "./sidebar/sidebarDevice.logic"; // fork-only
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
   composerDraftHasUserContent,
@@ -4021,7 +4021,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   projectByKey={projectByKey}
                   projectIconFallbacksByKey={projectIconFallbacksByKey}
                   projectDisplayNameByKey={projectDisplayNameByKey}
-                  environmentLabelById={environmentLabelById}
+                  environmentLabelById={
+                    new Map(
+                      [...environmentLabelById].filter(
+                        ([id]) => rowDeviceLabel(environmentLabelById, sidebarDevices, id) !== null,
+                      ),
+                    )
+                  }
                   environmentMachineById={environmentMachineById}
                   providerEntriesByEnvironment={providerEntriesByEnvironment}
                   matchByKey={threadSearchMatchByKey}
@@ -4236,7 +4242,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           isRouteThread={routeThreadKey === threadKey}
                           readOpensPullRequestsInRightPanel={readOpensPullRequestsInRightPanel}
                           jumpLabel={showJumpHints ? (jumpLabelByKey.get(threadKey) ?? null) : null}
-                          environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
+                          environmentLabel={rowDeviceLabel(environmentLabelById, sidebarDevices, thread.environmentId)}
                           environmentMachine={
                             environmentMachineById.get(thread.environmentId) ?? "server"
                           }

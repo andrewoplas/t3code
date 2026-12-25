@@ -1,7 +1,12 @@
 import { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { deviceProjectKeys, devicesWaiting, deviceTabNames } from "./sidebarDevice.logic";
+import {
+  deviceProjectKeys,
+  devicesWaiting,
+  deviceTabNames,
+  rowDeviceLabel,
+} from "./sidebarDevice.logic";
 
 const mac = EnvironmentId.make("mac");
 const windows = EnvironmentId.make("windows");
@@ -10,6 +15,22 @@ const projects = [
   { environmentId: windows, id: "kitchen" },
 ];
 const threads = [{ environmentId: windows, projectId: ProjectId.make("gone") }];
+
+describe("rowDeviceLabel", () => {
+  const labels = new Map([
+    [mac, "Mac"],
+    [windows, "Windows"],
+  ]);
+  const macOnly = new Map([[mac, "Mac"]]);
+
+  it("names each device while two are connected", () => {
+    expect(rowDeviceLabel(labels, labels, mac)).toBe("Mac");
+  });
+  it("names only the disconnected device's threads when one is connected", () => {
+    expect(rowDeviceLabel(labels, macOnly, mac)).toBeNull();
+    expect(rowDeviceLabel(labels, macOnly, windows)).toBe("Windows");
+  });
+});
 
 describe("deviceTabNames", () => {
   const names = (...labels: [string, string]) => [
