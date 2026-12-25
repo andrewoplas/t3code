@@ -36,21 +36,33 @@ export function railProjects<T extends RailGroup>(
 }
 
 /**
- * The projects the rail lists for `device`; all of them when no device is picked. A project
- * must be set up on the device. One whose threads all sit on another device stays off this
- * rail; one with no loaded thread anywhere (settled threads are not loaded) stays on it.
+ * The devices the rail covers: the picked one, else every connected one. Null covers all of them,
+ * for the moment at startup before any device has connected.
  */
-export function railGroupsOnDevice<T extends RailGroup>(
+export function railDevices(
+  picked: EnvironmentId | null,
+  connected: ReadonlySet<EnvironmentId>,
+): ReadonlySet<EnvironmentId> | null {
+  if (picked !== null) return new Set([picked]);
+  return connected.size === 0 ? null : connected;
+}
+
+/**
+ * The projects the rail lists for `devices`; null lists all of them. A project must be set up on
+ * one of the devices. One whose threads all sit on other devices stays off this rail; one with no
+ * loaded thread anywhere (settled threads are not loaded) stays on it.
+ */
+export function railGroupsOnDevices<T extends RailGroup>(
   groups: ReadonlyArray<T>,
-  device: EnvironmentId | null,
+  devices: ReadonlySet<EnvironmentId> | null,
   threads: ReadonlyArray<RailThread>,
 ): ReadonlyArray<T> {
-  if (device === null) return groups;
+  if (devices === null) return groups;
   const used = new Set(threads.map((thread) => `${thread.environmentId}:${thread.projectId}`));
   const isUsed = (ref: RailGroup["memberProjectRefs"][number]) =>
     used.has(`${ref.environmentId}:${ref.projectId}`);
   return groups.filter((group) => {
-    const here = group.memberProjectRefs.filter((ref) => ref.environmentId === device);
+    const here = group.memberProjectRefs.filter((ref) => devices.has(ref.environmentId));
     if (here.length === 0) return false;
     return here.some(isUsed) || !group.memberProjectRefs.some(isUsed);
   });
