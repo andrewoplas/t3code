@@ -72,6 +72,8 @@ The sidebar already scopes threads by a set of `<environment>:<project>` keys, s
 
 While one device is connected, thread rows drop its name (`rowDeviceLabel`, passed as `environmentLabel` at both row call sites in `Sidebar.tsx`). Threads left from a disconnected device keep theirs.
 
+A row with no device name is also slimmer (`slim` in `SidebarThreadRow.tsx`): a grouped row puts its badges and provider icon at the end of the title's line instead of on a second line, and a card loses 8px of padding.
+
 - New files in `apps/web/src/components/sidebar/`: `SidebarDeviceSwitch.tsx`, `sidebarDevice.logic.ts`, `sidebarDevice.logic.test.ts`.
 - Touch points, all in `Sidebar.tsx`: one import; `chosenScopeProjectKeys` renamed to `pickedScopeProjectKeys` where it is built, then rebuilt by `useSidebarDevice` after `listedThreads`; `setSidebarDevice(null)` in the reveal effect; `searchedEnvironmentIds` passed to `useThreadSearch`; `<SidebarDeviceSwitch>` after `<SidebarThreadHeader>`.
 - i18n: 3 keys inserted after `"643a4e5e7965e0ff"`.
