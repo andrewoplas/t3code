@@ -1844,32 +1844,41 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const topTokens = tokensFor("top").filter((token) => token !== slotTime);
   // The pin sits after a leading project icon, where it sat before the line could be arranged.
   const leadingTopTokens = topTokens[0]?.id === "projectIcon" ? 1 : 0;
-  const metaLine = bottomFolds ? null : (
-    <div
-      className={cn(
-        // A kept line holds its height with nothing on it.
-        "mt-0.5 flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip text-secondary-label text-xs",
-        // Clipped across only: the line can be shorter than the badge's reach below the icon.
-        LINE_BADGE_ROOM_CLASS_NAME,
-        titleLine === "bottom" &&
-          !inFolderVariant &&
-          (titleWraps ? (titleGrows ? "min-h-5 items-start" : "h-10 items-start") : "h-5"),
-      )}
-    >
-      {renderLine("bottom", tokensFor("bottom"))}
-    </div>
-  );
+  // Fork-only: a row with no device name is slim. A grouped row then moves the items under its
+  // title to the end of the title's line, and a card trims its padding.
+  const slim = props.environmentLabel === null;
+  const joinsTitleLine =
+    slim &&
+    variant === "outline" &&
+    !underTitleLine.some((token) => token.id === "branch" && nodeFor(token) !== null);
+  const metaLine =
+    bottomFolds || joinsTitleLine ? null : (
+      <div
+        className={cn(
+          // A kept line holds its height with nothing on it.
+          "mt-0.5 flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip text-secondary-label text-xs",
+          // Clipped across only: the line can be shorter than the badge's reach below the icon.
+          LINE_BADGE_ROOM_CLASS_NAME,
+          titleLine === "bottom" &&
+            !inFolderVariant &&
+            (titleWraps ? (titleGrows ? "min-h-5 items-start" : "h-10 items-start") : "h-5"),
+        )}
+      >
+        {renderLine("bottom", tokensFor("bottom"))}
+      </div>
+    );
   const titleLineItems = renderLine("middle", tokensFor("middle"));
   // Matches the rendered height so content-visibility reserves the right space before a row paints.
   // A growing title is hinted at one line: a card that has not painted yet can be one line short.
   // Summed in px at the 16px default, then set in rem so the card grows with the interface font
   // size like its contents do.
-  const cardHeight = `${sidebarCardHeightRem({
+  const fullCardHeight = sidebarCardHeightRem({
     middleFolds,
     bottomFolds,
     titleLine,
     reservesWrappedTitle: titleWraps && !titleGrows,
-  })}rem`;
+  });
+  const cardHeight = `${slim ? fullCardHeight - 0.5 : fullCardHeight}rem`;
   const shows = (id: SidebarRowItemId) => !props.layout.hidden.some((token) => token.id === id);
 
   if (variant !== "card") {
@@ -2159,6 +2168,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               </span>
             )}
             {props.sweepAction !== null ? dragDestination : null}
+            {joinsTitleLine && !sortable?.isDragging && props.sweepAction === null ? (
+              // Last, so the provider icons line up down the list and hover controls open beside them.
+              <span className="flex max-w-[50%] min-w-0 shrink-0 items-center gap-1.5 text-secondary-label text-xs">
+                {renderLine(
+                  "bottom",
+                  tokensFor("bottom").filter((token) => token.id !== "spacer"),
+                )}
+              </span>
+            ) : null}
           </div>
           {multiline ? metaLine : null}
         </ThreadHoverCardTrigger>
@@ -2210,7 +2228,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             unstyled contents would overflow a fixed height onto the next card. */}
         <div
           className={cn(
-            "relative z-10 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)",
+            "relative z-10 px-(--sidebar-row-content-inset)",
+            slim ? "py-1" : "py-(--sidebar-content-inset)",
             titleGrows ? "min-h-(--sidebar-card-height)" : "h-(--sidebar-card-height)",
           )}
           style={{ "--sidebar-card-height": cardHeight } as CSSProperties}
