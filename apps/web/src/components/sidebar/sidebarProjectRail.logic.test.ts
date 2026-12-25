@@ -4,7 +4,8 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   combineBadges,
   railBadges,
-  railGroupsOnDevice,
+  railDevices,
+  railGroupsOnDevices,
   railProjects,
   railSelection,
   type RailThreadState,
@@ -23,7 +24,17 @@ const group = (projectKey: string, pinned: boolean, archived = false) => ({
 });
 const groups = [group("kitchen", true), group("mwell", true), group("old", true, true)];
 
-describe("railGroupsOnDevice", () => {
+describe("railDevices", () => {
+  it("covers the picked device, else the connected ones", () => {
+    expect(railDevices(win, new Set([mac, win]))).toEqual(new Set([win]));
+    expect(railDevices(null, new Set([mac]))).toEqual(new Set([mac]));
+  });
+  it("covers every device before any has connected", () => {
+    expect(railDevices(null, new Set())).toBeNull();
+  });
+});
+
+describe("railGroupsOnDevices", () => {
   const macOnly = {
     ...group("mac-only", false),
     memberProjectRefs: [{ environmentId: mac, projectId: "mac-only" }],
@@ -35,21 +46,25 @@ describe("railGroupsOnDevice", () => {
     { environmentId: mac, projectId: "mwell" },
   ];
   it("drops a project whose threads all sit on another device", () => {
-    expect(railGroupsOnDevice(all, win, threads).map((g) => g.projectKey)).toEqual([
+    expect(railGroupsOnDevices(all, new Set([win]), threads).map((g) => g.projectKey)).toEqual([
       "mwell",
       "old",
     ]);
   });
   it("keeps a project set up on the device that has no loaded thread anywhere", () => {
-    expect(railGroupsOnDevice(all, mac, threads).map((g) => g.projectKey)).toEqual([
+    expect(railGroupsOnDevices(all, new Set([mac]), threads).map((g) => g.projectKey)).toEqual([
       "kitchen",
       "mwell",
       "old",
       "mac-only",
     ]);
   });
-  it("keeps every project when no device is picked", () => {
-    expect(railGroupsOnDevice(all, null, threads)).toHaveLength(4);
+  it("drops a project set up only on a disconnected device, even with no thread", () => {
+    expect(railGroupsOnDevices([macOnly], new Set([win]), [])).toEqual([]);
+  });
+  it("keeps every project across all devices", () => {
+    expect(railGroupsOnDevices(all, new Set([mac, win]), threads)).toHaveLength(4);
+    expect(railGroupsOnDevices(all, null, threads)).toHaveLength(4);
   });
 });
 
