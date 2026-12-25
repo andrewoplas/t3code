@@ -330,6 +330,14 @@ export function scopeProject(
 
 export type PendingSubagentRequest = "approval" | "user_input";
 
+/**
+ * Fork-only: agents used to lead a title with their status. The sidebar shows it as a color now, and
+ * reads an old circle from `source.title`. A title that is only a circle stays.
+ */
+function withoutStatusCircle(title: string): string {
+  return title.replace(/^\s*(?:🟡|🔴|🟢|⚪)\uFE0F?\s*(?=\S)/u, "");
+}
+
 export function presentThreadShell(
   environmentId: EnvironmentId,
   thread: OrchestrationV2ThreadShell,
@@ -376,7 +384,7 @@ export function presentThreadShell(
     title:
       thread.lineage.relationshipToParent === "subagent"
         ? formatSubagentDisplayTitle(thread.title)
-        : thread.title,
+        : withoutStatusCircle(thread.title),
     providerInstanceId: thread.providerInstanceId,
     modelSelection: thread.modelSelection,
     runtimeMode: thread.runtimeMode,
@@ -439,7 +447,9 @@ export function presentThreadShell(
     ...(thread.activeOrderAt === undefined
       ? {}
       : { activeOrderAt: nullableIso(thread.activeOrderAt) }),
-    ...(thread.group ? { group: thread.group } : {}),
+    ...(thread.group
+      ? { group: { ...thread.group, name: withoutStatusCircle(thread.group.name) } }
+      : {}),
     ...(thread.lastVisitedAt === undefined
       ? {}
       : { lastVisitedAt: nullableIso(thread.lastVisitedAt) }),

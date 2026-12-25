@@ -2,18 +2,16 @@
 // that group), so its card can list those threads as a board.
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 
+import type { ChatStatus } from "../sidebar/chatStatus.logic";
+
 export type ChiefBoardState = "needsYou" | "working" | "open" | "settled";
 
 export interface ChiefBoardRow {
   readonly thread: EnvironmentThreadShell;
-  /** The leading 🟡🔴🟢⚪ an agent keeps on its title, or null. */
-  readonly circle: string | null;
-  /** The title without its circle. */
-  readonly label: string;
+  readonly status: ChatStatus | null;
   readonly state: ChiefBoardState;
 }
 
-const CIRCLE = /^\s*(🟡|🔴|🟢|⚪)\s*/u;
 const STATE_ORDER: Record<ChiefBoardState, number> = {
   needsYou: 0,
   working: 1,
@@ -42,27 +40,22 @@ export function chiefBoardRows(
   lead: Pick<EnvironmentThreadShell, "id" | "environmentId">,
   groupId: string,
   isWorking: (thread: EnvironmentThreadShell) => boolean,
+  statusOf: (thread: EnvironmentThreadShell) => ChatStatus | null,
 ): ChiefBoardRow[] {
   const rows: ChiefBoardRow[] = [];
   for (const thread of threads) {
     if (thread.group?.id !== groupId || thread.archivedAt != null) continue;
     if (thread.id === lead.id && thread.environmentId === lead.environmentId) continue;
-    const match = CIRCLE.exec(thread.title);
-    const circle = match?.[1] ?? null;
-    const needsYou = thread.hasPendingApprovals || thread.hasPendingUserInput || circle === "🔴";
-    const state: ChiefBoardState = needsYou
-      ? "needsYou"
-      : isWorking(thread)
-        ? "working"
-        : isSettledThread(thread)
-          ? "settled"
-          : "open";
-    rows.push({
-      thread,
-      circle,
-      label: match ? thread.title.slice(match[0].length) : thread.title,
-      state,
-    });
+    const status = statusOf(thread);
+    const state: ChiefBoardState =
+      status === "needsYou"
+        ? "needsYou"
+        : isWorking(thread)
+          ? "working"
+          : isSettledThread(thread)
+            ? "settled"
+            : "open";
+    rows.push({ thread, status, state });
   }
   return rows.sort(
     (a, b) =>

@@ -16,6 +16,8 @@ import { useQuietThreadShell } from "../../state/entities";
 import { environmentThreadShells } from "../../state/threads";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
+import { ChatStatusDot, useChatStatusRecords } from "../sidebar/chatStatus";
+import { resolveChatStatus } from "../sidebar/chatStatus.logic";
 import { useSectionOpen } from "./ThreadDetailsCollapsible";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { chiefBoardRows, ledGroupId, type ChiefBoardRow } from "./chiefBoard.logic";
@@ -39,11 +41,14 @@ export function ThreadDetailsChiefBoard({ threadRef }: { readonly threadRef: Sco
   const lead = useQuietThreadShell(threadRef);
   const groupId = lead ? ledGroupId(lead) : null;
   const threads = useAtomValue(groupId ? groupThreadsAtomFamily(groupId) : NO_THREADS);
+  const records = useChatStatusRecords();
   const [open, toggle] = useSectionOpen("chiefBoard", true);
   const [showSettled, setShowSettled] = useState(false);
   if (!lead || !groupId) return null;
 
-  const rows = chiefBoardRows(threads, lead, groupId, isThreadWorking);
+  const rows = chiefBoardRows(threads, lead, groupId, isThreadWorking, (thread) =>
+    resolveChatStatus(thread, records.get(thread.id)),
+  );
   if (rows.length === 0) return null;
   const active = rows.filter((row) => row.state !== "settled");
   const settled = rows.length - active.length;
@@ -119,16 +124,14 @@ function BoardRow({ row }: { readonly row: ChiefBoardRow }) {
           row.state === "settled" && "opacity-60",
         )}
       >
-        <span aria-hidden className="w-4 shrink-0 text-center">
-          {row.circle ?? "·"}
-        </span>
+        <ChatStatusDot status={row.status} />
         <span
           className={cn(
             "min-w-0 flex-1 truncate",
             row.state === "needsYou" ? "font-medium text-foreground" : "text-foreground/80",
           )}
         >
-          {row.label}
+          {row.thread.title}
         </span>
         {row.state === "working" ? (
           <LoaderCircleIcon
