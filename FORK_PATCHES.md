@@ -94,13 +94,14 @@ Summary leads with the story. It shows the block's `about:` text, then `summary:
 
 ## How the last update went
 
-`v0.1.17-nightly.20261214.6195` to `v0.1.17-nightly.20261218.6418`, 19 Dec 2026. The fork before it is the tag `backup/pre-1218`.
+`v0.1.17-nightly.20261218.6418` to `v0.1.18-nightly.20261222.6627`, 25 Dec 2026. The fork before it is the tag `backup/pre-1222`.
 
-- Catalogs: `.git/info/attributes` gives `translations/*.json` the local merge driver `keepcurrent` (`true`), so the rebase keeps upstream's catalogs. Afterwards run `vp run i18n:generate`, note the keys it adds to `en.json`, restore the catalogs with git, and insert only those keys after `"1cbc8b5db51b4c77"` in every file. All fork keys sit there.
+- Catalogs: `.git/info/attributes` gives `translations/*.json` the local merge driver `keepcurrent` (`true`), so the rebase keeps upstream's catalogs. Afterwards run `vp run i18n:generate` in `apps/web`, note the keys it adds to `en.json`, restore the catalogs with git, and insert only those keys after `"1cbc8b5db51b4c77"` in every file. All fork keys sit there.
 - Run `node scripts/check-changed.ts <tag>` so the checks compare against the new base.
 - Rebase on a side branch (`update/<date>`), then fast-forward `misc/custom-frontend` and push with `--force-with-lease`. Build into `apps/web/dist` only once the app runs the new version.
 - An interrupted rebase can leave untracked folders from the new tag (`.repos/alchemy` is 25,000 files). Abort, delete them, and start again.
-- What conflicted this time: the `summary` entries in `threadDetailsItems.ts`, the wrapper in `TimelineAssistantRows.tsx`, a fork import in `Sidebar.tsx`, and `vite.config.ts`. Upstream also renamed `resolveThreadListV2RowStatus` to `resolveThreadListRowStatus`.
+- What conflicted this time: nothing. The update before it conflicted in `threadDetailsItems.ts`, `TimelineAssistantRows.tsx`, a fork import in `Sidebar.tsx` and `vite.config.ts`.
+- Use the Node version in `package.json` (`engines.node`, 26.15.1 now) for installs, checks, builds and commits. The commit hook fails on Node 22.
 - `<ChatMarkdown>` in `TimelineAssistantRows.tsx` now carries a `prettier-ignore` comment inside the fork's `<NextActionContext>`, like `<SidebarContent>`. Don't remove either comment.
 
 ## Project rail
@@ -112,6 +113,8 @@ Each icon carries one badge:
 - a red count of threads that need Drew: waiting on an approval, an answer or a usage limit, or titled with the 🔴 circle;
 - else a red `!` when a thread failed;
 - else a green dot when a thread finished and hasn't been opened.
+
+The rail follows the device tabs: it lists and counts only the picked device, or every connected device when none is picked. A project whose threads all sit on another device stays off it.
 
 Settled and archived threads count for nothing. Icons use `ProjectFavicon`'s `defer`, so one loads only after its button has been on screen for a moment. Without it, T3's "defers offscreen and flyby favicons" sidebar test fails.
 
