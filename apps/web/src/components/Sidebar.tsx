@@ -279,6 +279,7 @@ import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarDeviceSwitch, useSidebarDevice } from "./sidebar/SidebarDeviceSwitch"; // fork-only
+import { isThreadWatched, setThreadWatched } from "./sidebar/watchedThreads.logic"; // fork-only
 import { rowDeviceLabel } from "./sidebar/sidebarDevice.logic"; // fork-only
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
@@ -3433,6 +3434,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   : {}),
                 branch: thread.branch ?? null,
                 isPinned,
+                isWatched: isThreadWatched(threadRef),
                 isSettled,
                 isSnoozed,
                 canSnoozeNow: canSnooze(thread, { now: new Date().toISOString() }),
@@ -3515,6 +3517,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "unpin":
             attemptUnpin(threadRef);
+            return;
+          case "watch":
+          case "unwatch":
+            setThreadWatched(threadRef, clicked.value === "watch");
             return;
           case "turn-into-project": {
             const result = await turnThreadIntoProject(threadRef);

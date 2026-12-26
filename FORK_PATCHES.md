@@ -135,3 +135,11 @@ A thread row has a colored edge for its chat's status: red needs you (with a sof
 - New files in `apps/web/src/components/sidebar/`: `chatStatus.tsx`, `chatStatus.logic.ts`, `chatStatus.logic.test.ts`.
 - Touch points: `SidebarThreadRow.tsx` (one import, `chatStatusLabel`, `<ChatStatusEdge>` in both row shapes, `<ChatStatusDetail>` in the hover card), `SidebarThreadGroup.tsx` (one import, `<ChatStatusGroupEdge>`), and `models.ts`.
 - i18n: 3 keys.
+
+## Watched threads
+
+**Watch** and **Unwatch** in a thread's menus put it on a personal list, across projects and machines. An eye in the sidebar footer shows how many are watched (red when one needs Drew) and opens them in a popup, those needing him first, with status, next step, and a button to stop watching. The list is kept in this browser's localStorage (`t3code:fork:watched-threads`). Archived threads, and ones T3 has not loaded, are left out but stay on the list.
+
+- New files in `apps/web/src/components/sidebar/`: `SidebarWatchedThreads.tsx`, `watchedThreads.logic.ts`, `watchedThreads.logic.test.ts`.
+- Touch points: `threadActionMenu.logic.ts` (two ids, `isWatched`, `watchMenuItems`), `Sidebar.tsx` and `useThreadActionMenu.ts` (pass `isWatched`, handle both ids), `SidebarChrome.tsx` (one import, `<SidebarWatchedThreads />` after Usage), and the `eye` icons in `contextMenuFallback.ts` and `CommandPaletteThreadActions.tsx`.
+- i18n: 6 keys.

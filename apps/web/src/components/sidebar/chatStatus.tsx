@@ -161,22 +161,27 @@ export function ChatStatusGroupEdge({
   );
 }
 
-/** The hover card's line: the status in words and the chat's next step. */
-export function ChatStatusDetail({ thread }: { readonly thread: EnvironmentThreadShell }) {
+/** The status in words, and the next step when someone has to take it. */
+export function useChatStatusText(thread: EnvironmentThreadShell): string | null {
   const label = useChatStatusLabel(thread);
   const status = useChatStatus(thread);
   const next = useChatStatusStore((state) => state.records.get(thread.id)?.next ?? null);
-  if (label === null) return null;
+  return label !== null && next !== null && (status === "needsYou" || status === "waiting")
+    ? `${label} · ${next.replace(/\*\*|`/g, "")}`
+    : label;
+}
+
+/** The hover card's line: the status in words and the chat's next step. */
+export function ChatStatusDetail({ thread }: { readonly thread: EnvironmentThreadShell }) {
+  const text = useChatStatusText(thread);
+  const status = useChatStatus(thread);
+  if (text === null) return null;
   return (
     <div className="flex min-w-0 items-baseline gap-2">
       <span className="flex w-3 shrink-0 justify-center self-center">
         <ChatStatusDot status={status} />
       </span>
-      <span className="line-clamp-2 min-w-0 text-foreground/75">
-        {next !== null && (status === "needsYou" || status === "waiting")
-          ? `${label} · ${next.replace(/\*\*|`/g, "")}`
-          : label}
-      </span>
+      <span className="line-clamp-2 min-w-0 text-foreground/75">{text}</span>
     </div>
   );
 }

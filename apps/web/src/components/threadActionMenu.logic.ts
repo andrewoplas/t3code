@@ -12,6 +12,8 @@ export type ThreadActionMenuId =
   | "project-settings"
   | "pin"
   | "unpin"
+  | "watch"
+  | "unwatch"
   | "settle"
   | "unsettle"
   | "auto-settle"
@@ -116,6 +118,8 @@ export interface ThreadActionMenuState {
   readonly groups?: ReadonlyArray<ThreadGroup>;
   readonly branch: string | null;
   readonly isPinned: boolean;
+  /** Fork-only: whether the footer's eye lists the thread. */
+  readonly isWatched?: boolean;
   readonly isSettled: boolean;
   readonly autoSettleEnabled: boolean;
   readonly isSnoozed: boolean;
@@ -170,6 +174,8 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     "new-thread-on-branch",
     "project-settings",
     "mark-unread",
+    "watch",
+    "unwatch",
     "share-guest",
     "copy",
     "copy-path",
@@ -364,6 +370,17 @@ function lockForReadOnly(
   });
 }
 
+/** Fork-only: Watch or Unwatch, or nothing where the caller does not say which applies. */
+function watchMenuItems(
+  isWatched: boolean | undefined,
+  resolve: MessageResolver,
+): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
+  if (isWatched === undefined) return [];
+  return isWatched
+    ? [{ id: "unwatch", label: resolve(msg("Unwatch")), icon: "eye-off" }]
+    : [{ id: "watch", label: resolve(msg("Watch")), icon: "eye" }];
+}
+
 /**
  * The sidebar row menu: text only, in four groups (status, edit and organize, transfer and copy,
  * remove). Header-only actions such as New thread on branch and Auto-settle stay in the thread
@@ -384,6 +401,8 @@ export function buildSidebarThreadMenuItems(
             : { id: "pin" as const, label: resolve(msg({ context: "verb, pin the thread" })`Pin`) },
         ]
       : []),
+    // This menu is text only.
+    ...watchMenuItems(state.isWatched, resolve).map(({ icon: _icon, ...item }) => item),
     ...(state.supports.snooze
       ? [
           state.isSnoozed
@@ -576,6 +595,7 @@ export function buildThreadActionMenuItems(
             : { id: "pin" as const, label: resolve(msg("Pin thread")), icon: "pin" },
         ]
       : []),
+    ...watchMenuItems(state.isWatched, resolve),
     ...(state.supports.settlement
       ? [
           state.isSettled
