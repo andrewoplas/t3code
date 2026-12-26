@@ -4,13 +4,15 @@ import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { arrayElementsEqual } from "@t3tools/client-runtime/state/entities";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import { matchesKeybindingShortcut } from "@t3tools/shared/keybindings";
 import { useNavigate } from "@tanstack/react-router";
 import { Atom } from "effect/reactivity";
 import { EyeIcon, XIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
+import { formatShortcutLabel } from "../../keybindings";
 import { cn } from "../../lib/utils";
 import { useProjects } from "../../state/entities";
 import { environmentThreadShells } from "../../state/threads";
@@ -19,6 +21,7 @@ import { buildThreadRouteParams } from "../../threadRoutes";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popover";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { SidebarMenuButton, SidebarMenuItem, useSidebarMobile } from "../ui/sidebar";
 import { ChatStatusEdge, useChatStatusRecords, useChatStatusText } from "./chatStatus";
 import { resolveChatStatus } from "./chatStatus.logic";
@@ -44,9 +47,45 @@ const watchedThreadsAtomFamily = Atom.family((joinedKeys: string) => {
   }).pipe(Atom.setIdleTTL(0), Atom.withLabel("fork-watched-threads"));
 });
 
+// Not one of T3's own commands: the server checks those names, so a fork cannot add one.
+const SHORTCUT = {
+  key: "w",
+  modKey: true,
+  shiftKey: true,
+  metaKey: false,
+  ctrlKey: false,
+  altKey: false,
+} as const;
+
+/** Where the popup opens from while the sidebar, and the eye in it, is slid out of view. */
+const WINDOW_CORNER = {
+  getBoundingClientRect: () => new DOMRect(8, window.innerHeight - 8, 0, 0),
+};
+
 export function SidebarWatchedThreads() {
   const gt = useGT();
   const [open, setOpen] = useState(false);
+  const [fromCorner, setFromCorner] = useState(false);
+  const eye = useRef<HTMLButtonElement>(null);
+  const toggle = useEffectEvent(() => {
+    const rect = eye.current?.getBoundingClientRect();
+    setFromCorner(rect === undefined || rect.width === 0 || rect.right <= 0);
+    setOpen(!open);
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window keydown listener that toggles the popup on its shortcut
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !matchesKeybindingShortcut(event, SHORTCUT, navigator.platform))
+        return;
+      if (event.target instanceof HTMLElement && event.target.closest("[data-keybinding-capture]"))
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) toggle();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, []);
   const [keys] = useLocalStorage(WATCHED_THREADS_KEY, NO_WATCHED_THREADS, WatchedThreadKeys);
   const threads = useAtomValue(watchedThreadsAtomFamily(keys.join("\n")));
   const records = useChatStatusRecords();
@@ -56,15 +95,27 @@ export function SidebarWatchedThreads() {
   const needsYou = threads.some((thread) => statusOf(thread) === "needsYou");
   return (
     <SidebarMenuItem className="shrink-0">
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          if (next) setFromCorner(false);
+          setOpen(next);
+        }}
+      >
+        <SharedTooltipTrigger
           render={
-            <SidebarMenuButton
-              aria-label={gt`Watched threads: ${{ count }}`}
-              size="icon"
-              className="relative"
+            <PopoverTrigger
+              render={
+                <SidebarMenuButton
+                  ref={eye}
+                  aria-label={gt`Watched threads: ${{ count }}`}
+                  size="icon"
+                  className="relative"
+                />
+              }
             />
           }
+          label={`${gt`Watched threads`} (${formatShortcutLabel(SHORTCUT)})`}
         >
           <EyeIcon />
           {count > 0 ? (
@@ -78,8 +129,15 @@ export function SidebarWatchedThreads() {
               {count > 99 ? "99+" : count}
             </span>
           ) : null}
-        </PopoverTrigger>
-        <PopoverPopup side="top" align="start" sideOffset={8} width="lg" padding="none">
+        </SharedTooltipTrigger>
+        <PopoverPopup
+          side="top"
+          align="start"
+          sideOffset={8}
+          width="lg"
+          padding="none"
+          anchor={fromCorner ? WINDOW_CORNER : undefined}
+        >
           <div className="flex items-baseline justify-between gap-2 border-b border-border/60 px-3 py-2.5">
             <PopoverTitle>
               <T>Watched threads</T>
@@ -108,7 +166,17 @@ function WatchedList(props: {
 }) {
   const projects = useProjects();
   return (
-    <ul className="flex max-h-[min(28rem,60vh)] flex-col gap-0.5 overflow-y-auto p-1.5">
+    <ul
+      onKeyDown={(event) => {
+        const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+        if (step === 0) return;
+        const rows = [...event.currentTarget.querySelectorAll<HTMLElement>("[data-watched-row]")];
+        const current = rows.findIndex((row) => row.parentElement?.contains(event.target as Node));
+        event.preventDefault();
+        rows[Math.min(Math.max(current + step, 0), rows.length - 1)]?.focus();
+      }}
+      className="flex max-h-[min(28rem,60vh)] flex-col gap-0.5 overflow-y-auto p-1.5"
+    >
       {props.threads.map((thread) => (
         <WatchedRow
           key={`${thread.environmentId}:${thread.id}`}
@@ -145,6 +213,7 @@ function WatchedRow({
       <ChatStatusEdge thread={thread} />
       <button
         type="button"
+        data-watched-row
         onClick={() => {
           onOpen();
           if (isMobile) setOpenMobile(false);
