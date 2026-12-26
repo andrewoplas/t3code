@@ -1,6 +1,6 @@
 // Fork-only. Narrows the sidebar to one device. The sidebar already scopes threads by a set of
 // `<environment>:<project>` keys, so a device is one more limit on that set.
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 
 type ProjectLocation = { readonly environmentId: EnvironmentId; readonly id: string };

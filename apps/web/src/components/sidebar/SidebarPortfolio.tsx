@@ -4,7 +4,7 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useNavigate } from "@tanstack/react-router";
 import { HandIcon } from "lucide-react";
 import { useGT } from "gt-react";

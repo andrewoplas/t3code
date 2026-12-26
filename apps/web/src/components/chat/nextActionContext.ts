@@ -1,8 +1,8 @@
 // Fork-only: which reply may show Next buttons, and how they send. Kept apart from the card so
 // the card's file exports only components and keeps Fast Refresh.
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useAtomValue } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { createContext } from "react";
 
 import { environmentThreadDetails } from "../../state/threads";

@@ -1,7 +1,7 @@
 // Fork-only. The browser can't clear Portfolio items, move Jira tickets or list dev servers itself,
 // so it leaves a request file that Portfolio Bar, the menu bar app, picks up, carries out and answers.
 import { executeAtomQuery, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 import { randomUUID } from "../../lib/utils";
 import { appAtomRegistry } from "../../rpc/atomRegistry";

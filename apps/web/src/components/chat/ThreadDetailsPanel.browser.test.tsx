@@ -38,6 +38,11 @@ const t3File = vi.hoisted(() => ({
   listeners: new Set<() => void>(),
 }));
 
+// Fork-only: the fork starts these sections collapsed; the tests are about what is inside them.
+vi.mock("./ThreadDetailsCollapsible", async (original) => ({
+  ...(await original<object>()),
+  ThreadDetailsCollapsible: (props: { children: unknown }) => props.children,
+}));
 vi.mock(import("~/components/files/projectFilesQueryState"), async (importOriginal) => {
   const actual = await importOriginal();
   const { useSyncExternalStore } = await import("react");

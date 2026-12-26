@@ -5,7 +5,7 @@ import {
   resolveThreadListRowStatus,
   threadHasUnseenCompletion,
 } from "@t3tools/client-runtime/state/thread-list";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { useGT } from "gt-react";
 import { FolderOpenIcon, LayersIcon } from "lucide-react";

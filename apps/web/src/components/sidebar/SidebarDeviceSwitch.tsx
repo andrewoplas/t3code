@@ -1,8 +1,8 @@
 // Fork-only: All / one-device tabs above the thread list, shown while two or more devices are connected.
 import { useAtomValue } from "@effect/atom-react";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import * as Schema from "effect/Schema";
 import { T, useGT } from "gt-react";
 import { useEffect, useState } from "react";

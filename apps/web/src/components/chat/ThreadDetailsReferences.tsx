@@ -1,7 +1,7 @@
 // Fork-only: the thread's tickets, pull requests, docs, designs and other links, in one list.
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useAtomValue } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import {
   ChevronRightIcon,
   FileTextIcon,

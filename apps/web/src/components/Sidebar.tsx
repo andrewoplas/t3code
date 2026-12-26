@@ -1337,8 +1337,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       : scopeShowsRevealed
         ? persistedProjectScopeKeys
         : revealProjectGroup === undefined
-        ? []
-        : [...persistedProjectScopeKeys, revealProjectGroup.projectKey];
+          ? []
+          : [...persistedProjectScopeKeys, revealProjectGroup.projectKey];
   const {
     projectScopeKeys,
     projectGroups: scopedProjectGroups,

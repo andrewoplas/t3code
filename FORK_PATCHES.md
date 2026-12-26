@@ -98,14 +98,16 @@ Summary leads with the story. It shows the block's `about:` text, then `summary:
 
 ## How the last update went
 
-`v0.1.17-nightly.20261218.6418` to `v0.1.18-nightly.20261222.6627`, 25 Dec 2026. The fork before it is the tag `backup/pre-1222`.
+`v0.1.18-nightly.20261222.6627` to `v0.1.19-nightly.20261226.6833`, 27 Dec 2026. The fork before it is the tag `backup/pre-1226`.
 
 - Catalogs: `.git/info/attributes` gives `translations/*.json` the local merge driver `keepcurrent` (`true`), so the rebase keeps upstream's catalogs. Afterwards run `vp run i18n:generate` in `apps/web`, note the keys it adds to `en.json`, restore the catalogs with git, and insert only those keys after `"1cbc8b5db51b4c77"` in every file. All fork keys sit there.
 - Run `node scripts/check-changed.ts <tag>` so the checks compare against the new base.
 - Rebase on a side branch (`update/<date>`), then fast-forward `misc/custom-frontend` and push with `--force-with-lease`. Build into `apps/web/dist` only once the app runs the new version.
 - An interrupted rebase can leave untracked folders from the new tag (`.repos/alchemy` is 25,000 files). Abort, delete them, and start again.
-- What conflicted this time: nothing. The update before it conflicted in `threadDetailsItems.ts`, `TimelineAssistantRows.tsx`, a fork import in `Sidebar.tsx` and `vite.config.ts`.
+- What conflicted this time: imports in `ChatMarkdown.tsx` and `Sidebar.tsx`, the footer buttons in `SidebarChrome.tsx`, the search results (now `SidebarSearchResults.tsx`), and the route reveal in `Sidebar.tsx`. Opening a hidden thread now adds its project to the filter instead of clearing it, so the fork's `revealDevice` and `scopeShowsRevealed` decide whether the device tab, the project filter or both give way.
 - Use the Node version in `package.json` (`engines.node`, 26.15.1 now) for installs, checks, builds and commits. The commit hook fails on Node 22.
+- `@t3tools/contracts` has no root import any more. Use a subpath such as `/baseSchemas` (ids) or `/environment` (`ScopedThreadRef`), and import `Atom` with `import * as Atom from "effect/reactivity/Atom"`.
+- `ThreadDetailsPanel.browser.test.tsx` carries one fork-only mock that keeps the card's sections open, because its tests look inside them.
 - `<ChatMarkdown>` in `TimelineAssistantRows.tsx` now carries a `prettier-ignore` comment inside the fork's `<NextActionContext>`, like `<SidebarContent>`. Don't remove either comment.
 
 ## Project rail

@@ -1,5 +1,5 @@
 // Fork-only. What the project rail lists, and the badge each project carries.
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 interface RailGroup {
   readonly projectKey: string;
