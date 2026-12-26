@@ -10804,6 +10804,7 @@
   ],
   "159ddd0d146a0f22": "Acompanhando: o agente é ativado quando as verificações terminam, alguém comenta ou o branch entra em conflito. Clique para parar.",
   "1cbc8b5db51b4c77": "Mesclar",
+  "81914d6d786fd18c": "Watched threads",
   "4b7c261bed05981a": "Unwatch",
   "3c7e9a8b84933f4e": "Watch",
   "85b67bfcc145c909": ["Watched threads: ", ["count"]],

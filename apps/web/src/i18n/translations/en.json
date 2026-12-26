@@ -10607,6 +10607,7 @@
   ],
   "159ddd0d146a0f22": "Watching: the agent wakes when checks finish, someone comments, or the branch conflicts. Click to stop.",
   "1cbc8b5db51b4c77": "Merge",
+  "81914d6d786fd18c": "Watched threads",
   "4b7c261bed05981a": "Unwatch",
   "3c7e9a8b84933f4e": "Watch",
   "85b67bfcc145c909": ["Watched threads: ", ["count"]],

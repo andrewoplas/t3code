@@ -10903,6 +10903,7 @@
   ],
   "159ddd0d146a0f22": "Beobachtet: Der Agent wird geweckt, wenn Checks fertig sind, jemand kommentiert oder der Branch Konflikte hat. Klicke zum Beenden.",
   "1cbc8b5db51b4c77": "Mergen",
+  "81914d6d786fd18c": "Watched threads",
   "4b7c261bed05981a": "Unwatch",
   "3c7e9a8b84933f4e": "Watch",
   "85b67bfcc145c909": ["Watched threads: ", ["count"]],
