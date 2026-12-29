@@ -125,7 +125,7 @@ export function ChatStatusEdge({ thread }: { readonly thread: EnvironmentThreadS
         aria-hidden
         data-chat-status={status}
         className={cn(
-          "pointer-events-none absolute inset-y-1.5 start-0 w-[3px] rounded-full",
+          "pointer-events-none absolute inset-y-1.5 end-0 w-[3px] rounded-full",
           COLOR[status],
         )}
       />
@@ -152,7 +152,7 @@ export function ChatStatusGroupEdge({
         aria-hidden
         data-chat-status={status}
         className={cn(
-          "pointer-events-none absolute top-2.5 bottom-1.5 start-0 w-[3px] rounded-full",
+          "pointer-events-none absolute top-2.5 bottom-1.5 end-0 w-[3px] rounded-full",
           COLOR[status],
         )}
       />
