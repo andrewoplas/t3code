@@ -261,6 +261,7 @@ import { Button } from "./ui/button";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
 import { SidebarPortfolio } from "./sidebar/SidebarPortfolio"; // fork-only
+import { SidebarWatchedThreads } from "./sidebar/SidebarWatchedThreads"; // fork-only
 import { SidebarProjectRail } from "./sidebar/SidebarProjectRail"; // fork-only
 import {
   joinableGroups,
@@ -3471,7 +3472,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         // Search results also reach threads in collapsed shelves, which are not rendered rows.
         const thread =
           threadByKeyRef.current.get(threadKey) ??
-          searchableThreads.find((candidate) => threadShellKey(candidate) === threadKey);
+          searchableThreads.find((candidate) => threadShellKey(candidate) === threadKey) ??
+          // Fork-only: a watched thread can be one the project filter hides.
+          listedThreads.find((candidate) => threadShellKey(candidate) === threadKey);
         if (!thread) return;
         const threadWorkspacePath =
           thread.worktreePath ??
@@ -3971,6 +3974,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 scrollSidebarToTop(sidebarContentRef.current);
               }}
             />
+            {showThreadList ? (
+              <SidebarWatchedThreads
+                activeKey={routeRowThreadKey}
+                onContextMenu={handleSearchResultContextMenu}
+              />
+            ) : null}
           </SidebarGroup>
         }
       >
