@@ -3,13 +3,7 @@ import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadFixture } from "../../test-fixtures";
-import type { ChatStatus } from "./chatStatus.logic";
-import {
-  isThreadWatched,
-  orderWatchedThreads,
-  setThreadWatched,
-  watchedThreads,
-} from "./watchedThreads.logic";
+import { isThreadWatched, setThreadWatched, watchedThreads } from "./watchedThreads.logic";
 
 const mac = EnvironmentId.make("mac");
 const win = EnvironmentId.make("win");
@@ -36,25 +30,7 @@ describe("watchedThreads", () => {
       thread("b", win),
       thread("c", mac, { archivedAt: "2026-01-01T00:00:00.000Z" }),
     ];
-    const found = watchedThreads(all, new Set(["mac:a", "win:b", "mac:c"]));
+    const found = watchedThreads(all, ["mac:a", "win:b", "mac:c"]);
     expect(found.map((t) => `${t.environmentId}:${t.id}`)).toEqual(["mac:a", "win:b"]);
-  });
-});
-
-describe("orderWatchedThreads", () => {
-  it("puts threads that need you first and unknown ones last", () => {
-    const statuses: Record<string, ChatStatus | null> = {
-      done: "done",
-      none: null,
-      you: "needsYou",
-      work: "working",
-    };
-    const threads = Object.keys(statuses).map((id) => thread(id));
-    expect(orderWatchedThreads(threads, (t) => statuses[t.id] ?? null).map((t) => t.id)).toEqual([
-      "you",
-      "work",
-      "done",
-      "none",
-    ]);
   });
 });

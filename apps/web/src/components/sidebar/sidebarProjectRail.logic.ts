@@ -1,9 +1,6 @@
 // Fork-only. What the project rail lists, and the badge each project carries.
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
-export const RAIL_BUTTON_CLASS_NAME =
-  "relative flex size-9 items-center justify-center rounded-lg text-sidebar-muted-foreground outline-none transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
-
 interface RailGroup {
   readonly projectKey: string;
   readonly pinned: boolean;
@@ -25,7 +22,9 @@ export type RailThreadState = "needsYou" | "failed" | "unread" | null;
 export type RailBadge =
   | { readonly kind: "needsYou"; readonly count: number }
   | { readonly kind: "failed" }
-  | { readonly kind: "unread" };
+  | { readonly kind: "unread" }
+  /** A plain count, for the watched threads while none of them needs you. */
+  | { readonly kind: "total"; readonly count: number };
 
 /** The projects the rail lists: pinned ones first, then the rest, each in the menu's order. */
 export function railProjects<T extends RailGroup>(

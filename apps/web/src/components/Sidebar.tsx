@@ -281,7 +281,8 @@ import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarDeviceSwitch, useSidebarDevice } from "./sidebar/SidebarDeviceSwitch"; // fork-only
 import { deviceProjectKeys, rowDeviceLabel } from "./sidebar/sidebarDevice.logic"; // fork-only
-import { isThreadWatched, setThreadWatched } from "./sidebar/watchedThreads.logic"; // fork-only
+import { isThreadWatched, setThreadWatched, watchedThreads } from "./sidebar/watchedThreads.logic"; // fork-only
+import { useLeaveWatchView, useWatchView } from "./sidebar/SidebarWatchedThreads"; // fork-only
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
   composerDraftHasUserContent,
@@ -513,6 +514,7 @@ function threadShellKey(thread: Pick<SidebarThreadSummary, "environmentId" | "id
   return scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
 }
 
+const NO_PROJECT_KEYS: ReadonlySet<string> = new Set();
 const NO_DRAGGED_ORDER: readonly string[] = [];
 function resolveDraggedSettledOrder(
   drag: { readonly activeKey: string; readonly occurredAt: string },
@@ -544,6 +546,8 @@ function useSidebarThreads(input: {
   readonly connectedEnvironmentIds: readonly EnvironmentId[];
   readonly optimisticDrop: SidebarOptimisticDrop | null;
   readonly threads: readonly EnvironmentThreadShell[];
+  /** Fork-only: leaves out settled threads T3 has not loaded, which may not belong to the view. */
+  readonly onlyLoadedSettled: boolean;
   readonly delegatedUnderParent: ReadonlySet<string>;
   readonly routeRowThreadKey: string | null;
   readonly departingThreadKey: string | null;
@@ -623,7 +627,7 @@ function useSidebarThreads(input: {
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const olderSettledShelf = useOlderSettledShelf({
     scopes: resolveOlderSettledScopes({
-      environmentIds: [...serverConfigs.keys()],
+      environmentIds: input.onlyLoadedSettled ? [] : [...serverConfigs.keys()],
       scopedProjectKeys,
     }),
     expanded: settledShelfExpanded,
@@ -1228,8 +1232,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
 
   // A selection made under one scope can hold threads the next scope hides.
   // The viewport outlives the scope and does not anchor, so a new list starts at the top.
+  // Fork-only: the watched view sets the project and device filters aside until it is left.
+  const watchView = useWatchView();
+  const watching = watchView.active;
+  const setWatching = useStableCallback((next: boolean) => {
+    clearSelection();
+    watchView.setActive(next);
+    scrollSidebarToTop(sidebarContentRef.current);
+  });
   const setProjectScopeKeys = useStableCallback((keys: readonly string[]) => {
     clearSelection();
+    if (watching) watchView.setActive(false);
     setPersistedProjectScopeKeys(keys);
     scrollSidebarToTop(sidebarContentRef.current);
   });
@@ -1244,7 +1257,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       settings: projectGroupingSettings,
       canClearMissingScope: allProjectSnapshotsReady && allProjectConfigsReady,
     });
-  const chosenProjectScope = resolveProjectScope(persistedProjectScopeKeys);
+  const chosenProjectScope = resolveProjectScope(watching ? [] : persistedProjectScopeKeys);
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const showRecentSearches = searchFocused && !isSearchingThreads && recentSearches.length > 0;
   const showThreadList = !isSearchingThreads && !showRecentSearches;
@@ -1265,19 +1278,24 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // Fork-only: one device narrows the project scope.
   const {
     devices: sidebarDevices,
-    device: sidebarDevice,
+    device: pickedDevice,
     setDevice: setSidebarDevice,
-    projectKeys: chosenScopeProjectKeys,
+    projectKeys: devicesProjectKeys,
   } = useSidebarDevice({
     labels: environmentLabelById,
     chosen: chosenProjectScope.scopedProjectKeys,
     projects,
     threads: listedThreads,
   });
+  const sidebarDevice = watching ? null : pickedDevice;
+  const chosenScopeProjectKeys = watching ? null : devicesProjectKeys;
   const routeRowThreadKey =
     routeThreadRef === null
       ? null
       : scopedThreadKey(resolveListedAncestorThreadRef(routeThreadRef, threads));
+  useLeaveWatchView(watchView, routeRowThreadKey);
+  // Searching looks through every thread, as it does from any other view.
+  const listsWatched = watching && !isSearchingThreads;
   // The open draft's first send names its thread in place; a finalized draft reached by
   // navigation resolves through its redirect instead, and still reveals.
   const routeKeyInPlace = routeDraftThread?.promotedTo != null;
@@ -1355,7 +1373,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           projects,
           threads: listedThreads,
         });
-  const projectScopeKey = JSON.stringify([projectScopeKeys, excludedIds]);
+  const projectScopeKey = JSON.stringify([projectScopeKeys, excludedIds, listsWatched]);
   const changeEnvironmentFilter = useStableCallback((next: ReadonlySet<EnvironmentId>) => {
     const keys = filterSidebarProjectScopeKeysByEnvironment({
       groups: projectGroups,
@@ -1579,13 +1597,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     serverConfigs,
     connectedEnvironmentIds,
     optimisticDrop,
-    threads: listedThreads,
+    threads: listsWatched ? watchedThreads(listedThreads, watchView.keys) : listedThreads,
+    onlyLoadedSettled: listsWatched,
     delegatedUnderParent,
     routeRowThreadKey,
     departingThreadKey,
     // Fork-only: a project filter lists its threads flat, since one folder would add nothing.
     folderGroups:
-      boringSidebarEnabled && scopedProjectGroups.length === 0
+      boringSidebarEnabled && !listsWatched && scopedProjectGroups.length === 0
         ? // An archived project keeps a folder for its active threads, below the rest.
           [...scopeGroups, ...projectGroups.filter((project) => project.archived)]
         : null,
@@ -1746,8 +1765,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const settledThreadKeysRef = useRef(settledThreadKeys);
   const snoozedThreadKeysRef = useRef(snoozedThreadKeys);
 
+  // Fork-only: drafts are not watched, so that view lists none.
+  const draftProjectKeys = listsWatched ? NO_PROJECT_KEYS : scopedProjectKeys;
   const { draftIds, routeDraftComposer } = useSidebarDrafts(
-    scopedProjectKeys,
+    draftProjectKeys,
     routeDraftIdForRows,
     draftTerminalLabels,
     excludedEnvironmentIds,
@@ -2574,8 +2595,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         ([draftKey, session]) =>
           session.promotedTo == null &&
           !excludedEnvironmentIds.has(session.environmentId) &&
-          (scopedProjectKeys === null ||
-            scopedProjectKeys.has(`${session.environmentId}:${session.projectId}`)) &&
+          (draftProjectKeys === null ||
+            draftProjectKeys.has(`${session.environmentId}:${session.projectId}`)) &&
           (draftTerminalLabel(session, draftTerminalLabels) !== null ||
             composerDraftHasUserContent(store.draftsByThreadKey[draftKey])),
       ),
@@ -3863,6 +3884,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           threads={listedThreads}
           device={sidebarDevice}
           connectedDevices={sidebarDevices}
+          watchedKeys={watchView.keys}
+          watching={watching}
+          onWatchingChange={setWatching}
           onSelect={setProjectScopeKeys}
           onToggle={toggleProjectScopeKey}
           onOpenSettings={openProjectSettings}
@@ -3961,16 +3985,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 </SharedTooltipTrigger>
               </div>
             ) : null}
-            <SidebarDeviceSwitch
-              labels={sidebarDevices}
-              device={sidebarDevice}
-              threads={listedThreads}
-              onChange={(device) => {
-                clearSelection();
-                setSidebarDevice(device);
-                scrollSidebarToTop(sidebarContentRef.current);
-              }}
-            />
+            {watching ? null : (
+              <SidebarDeviceSwitch
+                labels={sidebarDevices}
+                device={sidebarDevice}
+                threads={listedThreads}
+                onChange={(device) => {
+                  clearSelection();
+                  setSidebarDevice(device);
+                  scrollSidebarToTop(sidebarContentRef.current);
+                }}
+              />
+            )}
           </SidebarGroup>
         }
       >
@@ -4061,7 +4087,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           {/* A scope can hide every active thread; say so even when its project still has settled ones. */}
           {showEmptyState ? (
             <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">
-              {projects.length === 0 ? (
+              {listsWatched ? (
+                <span>
+                  <T>Right-click a thread and choose Watch to keep an eye on it here.</T>
+                </span>
+              ) : projects.length === 0 ? (
                 <>
                   <span>
                     <T>No projects yet</T>

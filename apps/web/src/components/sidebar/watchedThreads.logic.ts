@@ -6,7 +6,6 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as Schema from "effect/Schema";
 
 import { readLocalStorageValue, writeLocalStorageValue } from "../../hooks/useLocalStorage";
-import type { ChatStatus } from "./chatStatus.logic";
 
 export const WATCHED_THREADS_KEY = "t3code:fork:watched-threads";
 export const WatchedThreadKeys = Schema.Array(Schema.String);
@@ -34,25 +33,13 @@ export function setThreadWatched(ref: ScopedThreadRef, watched: boolean): void {
 /** The watched threads T3 has loaded. An archived one leaves the list, and returns if restored. */
 export function watchedThreads(
   threads: ReadonlyArray<EnvironmentThreadShell>,
-  keys: ReadonlySet<string>,
+  keys: ReadonlyArray<string>,
 ): EnvironmentThreadShell[] {
-  if (keys.size === 0) return [];
+  if (keys.length === 0) return [];
+  const watched = new Set(keys);
   return threads.filter(
     (thread) =>
       thread.archivedAt == null &&
-      keys.has(scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))),
-  );
-}
-
-const ORDER: ReadonlyArray<ChatStatus | null> = ["needsYou", "waiting", "working", "done", null];
-
-/** Those needing you first, then waiting, working and finished ones; newest first within each. */
-export function orderWatchedThreads(
-  threads: ReadonlyArray<EnvironmentThreadShell>,
-  statusOf: (thread: EnvironmentThreadShell) => ChatStatus | null,
-): EnvironmentThreadShell[] {
-  const rank = new Map(threads.map((thread) => [thread, ORDER.indexOf(statusOf(thread))]));
-  return threads.toSorted(
-    (a, b) => rank.get(a)! - rank.get(b)! || b.updatedAt.localeCompare(a.updatedAt),
+      watched.has(scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))),
   );
 }

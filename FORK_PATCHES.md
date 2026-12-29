@@ -130,18 +130,18 @@ Settled and archived threads count for nothing. Icons use `ProjectFavicon`'s `de
 
 ## Chat status colors
 
-A thread row has a colored edge on its right side for its chat's status: red needs you (with a soft tint), yellow working, blue waiting on someone else, green finished, none when paused or unknown. A collapsed group shows its most urgent color, and the hover card says the status and next step in words. The project rail's count and the chief board use the same status.
+A thread row has a colored dot in its right gutter for its chat's status: red needs you (with a soft tint), yellow working, blue waiting on someone else, green finished, none when paused or unknown. A collapsed group shows its most urgent color, and the hover card says the status and next step in words. The project rail's count and the chief board use the same status.
 
 - Source: `~/Documents/Knowledge/Portfolio/thread-status.json`, written by the Portfolio map (`scripts/thread_status.py` and `scripts/chat_status.py` in agent-skills) and read every 5 seconds while the window is visible. T3's own live state (a pending request, a running turn) comes first, then the file, then a 🔴🟡🟢 still on the raw title, which is all a chat on another machine has.
 - Titles: `presentThreadShell` in `packages/client-runtime/src/state/models.ts` drops a leading status circle from thread and group names, so no screen shows it. The raw title stays in `source.title`.
 - New files in `apps/web/src/components/sidebar/`: `chatStatus.tsx`, `chatStatus.logic.ts`, `chatStatus.logic.test.ts`.
-- Touch points: `SidebarThreadRow.tsx` (one import, `chatStatusLabel`, `<ChatStatusEdge>` in both row shapes, `<ChatStatusDetail>` in the hover card), `SidebarThreadGroup.tsx` (one import, `<ChatStatusGroupEdge>`), and `models.ts`.
+- Touch points: `SidebarThreadRow.tsx` (one import, `chatStatusLabel`, `<ChatStatusMark>` and `CHAT_STATUS_GUTTER` in both row shapes, `<ChatStatusDetail>` in the hover card), `SidebarThreadGroup.tsx` (one import, `<ChatStatusGroupMark>`, a wider right padding), and `models.ts`.
 - i18n: 3 keys.
 
 ## Watched threads
 
-**Watch** and **Unwatch** in a thread's menus put it on a personal list, across projects and machines. An eye on the project rail, under All projects, shows how many are watched (red when one needs Drew) and opens them in a popup beside the rail, those needing him first, with status, next step, and a button to stop watching. Cmd/Ctrl+Shift+W opens and closes the popup, also while the sidebar is collapsed, and the arrow keys move through it. The shortcut is fixed in `SidebarWatchedThreads.tsx`, because the server rejects command names it does not know. The list is kept in this browser's localStorage (`t3code:fork:watched-threads`). Archived threads, and ones T3 has not loaded, are left out but stay on the list.
+**Watch** and **Unwatch** in a thread's menus put it on a personal list, across projects and machines. An eye on the project rail, under All projects, lists those threads in the sidebar the way a project's icon lists that project: normal rows, with the project and device filters set aside until the view is left. Its badge counts the watched threads that need Drew in red, else all of them in gray. A second click brings the earlier filter back, and picking a project or opening a thread that is not watched leaves the view. Searching looks through every thread. Cmd/Ctrl+Shift+W switches the view and opens a collapsed sidebar; it is fixed in `SidebarWatchedThreads.tsx`, because the server rejects command names it does not know. The list and the view are kept in this browser's localStorage (`t3code:fork:watched-threads`, `t3code:fork:watch-view`). Archived threads, and ones T3 has not loaded, are left out but stay on the list.
 
 - New files in `apps/web/src/components/sidebar/`: `SidebarWatchedThreads.tsx`, `watchedThreads.logic.ts`, `watchedThreads.logic.test.ts`.
-- Touch points: `threadActionMenu.logic.ts` (two ids, `isWatched`, `watchMenuItems`), `Sidebar.tsx` (one import, `isWatched` and both ids), `useThreadActionMenu.ts` (`isWatched` and both ids), and the `eye` icons in `contextMenuFallback.ts` and `CommandPaletteThreadActions.tsx`.
-- i18n: 7 keys.
+- Touch points: `threadActionMenu.logic.ts` (two ids, `isWatched`, `watchMenuItems`), `useThreadActionMenu.ts` (`isWatched` and both ids), the `eye` icons in `contextMenuFallback.ts` and `CommandPaletteThreadActions.tsx`, and `Sidebar.tsx`: `watchView` next to `setProjectScopeKeys`, `listsWatched` and what reads it (scope key, threads, `onlyLoadedSettled`, folders, `draftProjectKeys`, the empty message), the device tabs hidden while watching, `isWatched` and both ids.
+- i18n: 4 keys.

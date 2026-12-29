@@ -8,9 +8,10 @@ import {
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { useGT } from "gt-react";
-import { FolderOpenIcon, LayersIcon } from "lucide-react";
+import { EyeIcon, FolderOpenIcon, LayersIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { formatShortcutLabel } from "../../keybindings";
 import { cn } from "../../lib/utils";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { useUiStateStore } from "../../uiStateStore";
@@ -22,10 +23,10 @@ import { ScrollArea } from "../ui/scroll-area";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { useChatStatusRecords, useChatStatusRefresh } from "./chatStatus";
 import { resolveChatStatus, type ChatStatusRecord } from "./chatStatus.logic";
-import { SidebarWatchedThreads } from "./SidebarWatchedThreads";
+import { WATCH_SHORTCUT, WatchShortcut } from "./SidebarWatchedThreads";
+import { watchedThreads } from "./watchedThreads.logic";
 import {
   combineBadges,
-  RAIL_BUTTON_CLASS_NAME,
   railBadges,
   railDevices,
   railGroupsOnDevices,
@@ -60,6 +61,10 @@ export function SidebarProjectRail(props: {
   readonly device: EnvironmentId | null;
   /** Connected devices, by id. A project only on a disconnected one leaves the rail. */
   readonly connectedDevices: ReadonlyMap<EnvironmentId, string>;
+  /** The watched view: its threads' keys, whether the sidebar lists them, and the switch. */
+  readonly watchedKeys: ReadonlyArray<string>;
+  readonly watching: boolean;
+  readonly onWatchingChange: (watching: boolean) => void;
   readonly onSelect: (keys: readonly string[]) => void;
   /** Shift or Cmd/Ctrl click adds a project to the ones shown. */
   readonly onToggle: (key: string) => void;
@@ -86,6 +91,10 @@ export function SidebarProjectRail(props: {
       localLastVisitedAtById[scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))],
     ),
   );
+  const watched = watchedThreads(props.threads, props.watchedKeys);
+  const watchedNeedYou = watched.filter(
+    (thread) => resolveChatStatus(thread, records.get(thread.id)) === "needsYou",
+  ).length;
   const projectButton = (group: SidebarProjectSnapshot) => (
     <RailButton
       key={group.projectKey}
@@ -113,16 +122,30 @@ export function SidebarProjectRail(props: {
       aria-label={gt`Projects`}
       className="flex w-11 shrink-0 flex-col border-e border-sidebar-border/60"
     >
+      <WatchShortcut active={props.watching} onChange={props.onWatchingChange} />
       <ScrollArea hideScrollbars className="min-h-0 flex-1">
         <ul className="flex flex-col items-center gap-1 py-1.5">
           <RailButton
             label={gt`All projects`}
-            active={props.selectedKeys.length === 0}
+            active={props.selectedKeys.length === 0 && !props.watching}
             onClick={() => props.onSelect([])}
           >
             <LayersIcon aria-hidden className="size-4" />
           </RailButton>
-          <SidebarWatchedThreads />
+          <RailButton
+            label={`${gt`Watched threads`} (${formatShortcutLabel(WATCH_SHORTCUT)})`}
+            active={props.watching}
+            badge={
+              watchedNeedYou > 0
+                ? { kind: "needsYou", count: watchedNeedYou }
+                : watched.length > 0
+                  ? { kind: "total", count: watched.length }
+                  : undefined
+            }
+            onClick={() => props.onWatchingChange(!props.watching)}
+          >
+            <EyeIcon aria-hidden className="size-4" />
+          </RailButton>
           <li aria-hidden className="my-0.5 h-px w-4 bg-sidebar-border" />
           {pinned.map(projectButton)}
           {pinned.length > 0 && others.length > 0 ? (
@@ -221,9 +244,11 @@ function RailButton(props: {
       ? null
       : badge.kind === "needsYou"
         ? gt`${{ count: badge.count }} need you`
-        : badge.kind === "failed"
-          ? gt`a thread failed`
-          : gt`finished, not read yet`;
+        : badge.kind === "total"
+          ? String(badge.count)
+          : badge.kind === "failed"
+            ? gt`a thread failed`
+            : gt`finished, not read yet`;
   return (
     <li className="relative list-none">
       {/* A bar on the rail's edge marks the project shown. */}
@@ -245,7 +270,7 @@ function RailButton(props: {
               props.onContextMenu();
             }}
             className={cn(
-              RAIL_BUTTON_CLASS_NAME,
+              "relative flex size-9 items-center justify-center rounded-lg text-sidebar-muted-foreground outline-none transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               props.active && "bg-sidebar-row-active text-sidebar-foreground",
             )}
           />
@@ -260,7 +285,10 @@ function RailButton(props: {
         ) : badge ? (
           <span
             aria-hidden
-            className="absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-3xs leading-none font-semibold text-white tabular-nums ring-2 ring-sidebar"
+            className={cn(
+              "absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-3xs leading-none font-semibold tabular-nums ring-2 ring-sidebar",
+              badge.kind === "total" ? "bg-muted text-foreground" : "bg-destructive text-white",
+            )}
           >
             {badge.kind === "failed" ? "!" : badge.count > 9 ? "9+" : badge.count}
           </span>
