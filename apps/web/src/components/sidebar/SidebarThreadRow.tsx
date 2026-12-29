@@ -1,5 +1,10 @@
 import { formatModelSlugName } from "@t3tools/shared/model";
-import { ChatStatusDetail, ChatStatusEdge, useChatStatusLabel } from "./chatStatus"; // fork-only
+import {
+  CHAT_STATUS_GUTTER,
+  ChatStatusDetail,
+  ChatStatusMark,
+  useChatStatusLabel,
+} from "./chatStatus"; // fork-only
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
@@ -1999,6 +2004,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   : "flex h-9 items-center gap-2.5 px-2.5",
                 // Lines titles up with the folder name, past its chevron and icon.
                 outline ? "ps-3" : inFolder && "ps-9",
+                CHAT_STATUS_GUTTER,
               )}
               onClick={handleClick}
               onPointerEnter={intentPrefetch.onPointerEnter}
@@ -2010,7 +2016,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             />
           }
         >
-          <ChatStatusEdge thread={thread} />
+          <ChatStatusMark thread={thread} />
           {/* `contents` keeps one-line rows a single flex row. */}
           <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
             {inFolder || !shows("projectIcon") ? null : (
@@ -2247,12 +2253,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           />
         }
       >
-        <ChatStatusEdge thread={thread} />
+        <ChatStatusMark thread={thread} />
         {/* Set through a class, not an inline height: without app CSS (browser tests), the
             unstyled contents would overflow a fixed height onto the next card. */}
         <div
           className={cn(
             "relative z-10 px-(--sidebar-row-content-inset)",
+            CHAT_STATUS_GUTTER,
             slim ? "pt-1.5 pb-2" : "py-(--sidebar-content-inset)",
             titleGrows ? "min-h-(--sidebar-card-height)" : "h-(--sidebar-card-height)",
           )}

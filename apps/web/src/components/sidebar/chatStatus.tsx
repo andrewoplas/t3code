@@ -1,4 +1,4 @@
-// Fork-only: shows each chat's status as a colored edge on its sidebar row.
+// Fork-only: shows each chat's status as a colored dot on its sidebar row.
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
@@ -93,6 +93,9 @@ export function useChatStatusLabel(thread: EnvironmentThreadShell): string | nul
   return status === null ? null : words(status, owner);
 }
 
+/** Room on a row's right for the dot, kept on every row so their ends line up. */
+export const CHAT_STATUS_GUTTER = "pe-5";
+
 const COLOR: Record<ChatStatus, string> = {
   needsYou: "bg-destructive",
   working: "bg-warning",
@@ -112,8 +115,11 @@ export function ChatStatusDot({ status }: { readonly status: ChatStatus | null }
   );
 }
 
-/** The colored edge, plus a soft tint over a row that needs you. The row must be `relative`. */
-export function ChatStatusEdge({ thread }: { readonly thread: EnvironmentThreadShell }) {
+/**
+ * The status dot in a row's right gutter, plus a soft tint over a row that needs you. The row must
+ * be `relative`, and leave the gutter free with `CHAT_STATUS_GUTTER`.
+ */
+export function ChatStatusMark({ thread }: { readonly thread: EnvironmentThreadShell }) {
   const status = useChatStatus(thread);
   if (status === null) return null;
   return (
@@ -125,7 +131,7 @@ export function ChatStatusEdge({ thread }: { readonly thread: EnvironmentThreadS
         aria-hidden
         data-chat-status={status}
         className={cn(
-          "pointer-events-none absolute inset-y-1.5 end-0 w-[3px] rounded-full",
+          "pointer-events-none absolute end-1.5 top-1/2 size-1.75 -translate-y-1/2 rounded-full",
           COLOR[status],
         )}
       />
@@ -133,8 +139,8 @@ export function ChatStatusEdge({ thread }: { readonly thread: EnvironmentThreadS
   );
 }
 
-/** A collapsed group's edge: the most urgent status inside. */
-export function ChatStatusGroupEdge({
+/** A collapsed group's dot: the most urgent status inside. */
+export function ChatStatusGroupMark({
   threads,
 }: {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
@@ -152,7 +158,8 @@ export function ChatStatusGroupEdge({
         aria-hidden
         data-chat-status={status}
         className={cn(
-          "pointer-events-none absolute top-2.5 bottom-1.5 end-0 w-[3px] rounded-full",
+          // The heading's button starts 4px down, so its middle is 2px below the row's.
+          "pointer-events-none absolute end-1.5 top-[calc(50%+2px)] size-1.75 -translate-y-1/2 rounded-full",
           COLOR[status],
         )}
       />
@@ -162,7 +169,7 @@ export function ChatStatusGroupEdge({
 }
 
 /** The status in words, and the next step when someone has to take it. */
-export function useChatStatusText(thread: EnvironmentThreadShell): string | null {
+function useChatStatusText(thread: EnvironmentThreadShell): string | null {
   const label = useChatStatusLabel(thread);
   const status = useChatStatus(thread);
   const next = useChatStatusStore((state) => state.records.get(thread.id)?.next ?? null);
