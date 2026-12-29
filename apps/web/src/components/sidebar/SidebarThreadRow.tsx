@@ -1900,8 +1900,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     titleLine,
     reservesWrappedTitle: titleWraps && !titleGrows,
   });
-  // Slim drops 4px of padding, and the 4px above the middle line when there is one.
-  const slimSaving = slim ? (middleFolds ? 0.25 : 0.5) : 0;
+  // Slim drops 2px of padding, and the 4px above the middle line when there is one. What is left
+  // sits lower than it is high: the title and provider icon fill their line more than the top one.
+  const slimSaving = slim ? (middleFolds ? 0.125 : 0.375) : 0;
   const cardHeight = `${fullCardHeight - slimSaving}rem`;
   const shows = (id: SidebarRowItemId) => !props.layout.hidden.some((token) => token.id === id);
 
@@ -2252,7 +2253,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         <div
           className={cn(
             "relative z-10 px-(--sidebar-row-content-inset)",
-            slim ? "py-1.5" : "py-(--sidebar-content-inset)",
+            slim ? "pt-1.5 pb-2" : "py-(--sidebar-content-inset)",
             titleGrows ? "min-h-(--sidebar-card-height)" : "h-(--sidebar-card-height)",
           )}
           style={{ "--sidebar-card-height": cardHeight } as CSSProperties}
