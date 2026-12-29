@@ -72,7 +72,7 @@ The sidebar already scopes threads by a set of `<environment>:<project>` keys, s
 
 While one device is connected, thread rows drop its name (`rowDeviceLabel`, passed as `environmentLabel` at both row call sites in `Sidebar.tsx`). Threads left from a disconnected device keep theirs.
 
-A row with no device name is also slimmer (`slim` in `SidebarThreadRow.tsx`): a grouped row puts its badges and provider icon at the end of the title's line instead of on a second line, and a card loses 4px of padding and the 4px gap between its lines.
+A row with no device name is also slimmer (`slim` in `SidebarThreadRow.tsx`): a grouped row puts its badges and provider icon at the end of the title's line instead of on a second line, and a card loses 2px of padding (6px above, 8px below, which reads as even) and the 4px gap between its lines.
 
 - New files in `apps/web/src/components/sidebar/`: `SidebarDeviceSwitch.tsx`, `sidebarDevice.logic.ts`, `sidebarDevice.logic.test.ts`.
 - Touch points, all in `Sidebar.tsx`: one import; `chosenScopeProjectKeys` renamed to `pickedScopeProjectKeys` where it is built, then rebuilt by `useSidebarDevice` after `listedThreads`; `setSidebarDevice(null)` in the reveal effect; `searchedEnvironmentIds` passed to `useThreadSearch`; `<SidebarDeviceSwitch>` after `<SidebarThreadHeader>`.
@@ -130,7 +130,7 @@ Settled and archived threads count for nothing. Icons use `ProjectFavicon`'s `de
 
 ## Chat status colors
 
-A thread row has a colored edge for its chat's status: red needs you (with a soft tint), yellow working, blue waiting on someone else, green finished, none when paused or unknown. A collapsed group shows its most urgent color, and the hover card says the status and next step in words. The project rail's count and the chief board use the same status.
+A thread row has a colored edge on its right side for its chat's status: red needs you (with a soft tint), yellow working, blue waiting on someone else, green finished, none when paused or unknown. A collapsed group shows its most urgent color, and the hover card says the status and next step in words. The project rail's count and the chief board use the same status.
 
 - Source: `~/Documents/Knowledge/Portfolio/thread-status.json`, written by the Portfolio map (`scripts/thread_status.py` and `scripts/chat_status.py` in agent-skills) and read every 5 seconds while the window is visible. T3's own live state (a pending request, a running turn) comes first, then the file, then a 🔴🟡🟢 still on the raw title, which is all a chat on another machine has.
 - Titles: `presentThreadShell` in `packages/client-runtime/src/state/models.ts` drops a leading status circle from thread and group names, so no screen shows it. The raw title stays in `source.title`.
@@ -140,8 +140,8 @@ A thread row has a colored edge for its chat's status: red needs you (with a sof
 
 ## Watched threads
 
-**Watch** and **Unwatch** in a thread's menus put it on a personal list, across projects and machines. A **Watching** section at the top of the sidebar lists them on one line each, those needing Drew first, whatever the list below is filtered to. It folds, scrolls by itself past a third of the window, and hides when nothing is watched or while searching. A row opens its thread, a right click opens the thread menu, and ✕ stops watching. Cmd/Ctrl+Shift+W jumps to the first row, opening the sidebar and the section if needed; pressed again there, it folds the section. The shortcut is fixed in `SidebarWatchedThreads.tsx`, because the server rejects command names it does not know. The list is kept in this browser's localStorage (`t3code:fork:watched-threads`). Archived threads, and ones T3 has not loaded, are left out but stay on the list.
+**Watch** and **Unwatch** in a thread's menus put it on a personal list, across projects and machines. An eye on the project rail, under All projects, shows how many are watched (red when one needs Drew) and opens them in a popup beside the rail, those needing him first, with status, next step, and a button to stop watching. Cmd/Ctrl+Shift+W opens and closes the popup, also while the sidebar is collapsed, and the arrow keys move through it. The shortcut is fixed in `SidebarWatchedThreads.tsx`, because the server rejects command names it does not know. The list is kept in this browser's localStorage (`t3code:fork:watched-threads`). Archived threads, and ones T3 has not loaded, are left out but stay on the list.
 
 - New files in `apps/web/src/components/sidebar/`: `SidebarWatchedThreads.tsx`, `watchedThreads.logic.ts`, `watchedThreads.logic.test.ts`.
-- Touch points: `threadActionMenu.logic.ts` (two ids, `isWatched`, `watchMenuItems`), `Sidebar.tsx` (one import, `<SidebarWatchedThreads>` after the device tabs, a fallback in `handleThreadContextMenu`, `isWatched` and both ids), `useThreadActionMenu.ts` (`isWatched` and both ids), and the `eye` icons in `contextMenuFallback.ts` and `CommandPaletteThreadActions.tsx`.
-- i18n: 5 keys.
+- Touch points: `threadActionMenu.logic.ts` (two ids, `isWatched`, `watchMenuItems`), `Sidebar.tsx` (one import, `isWatched` and both ids), `useThreadActionMenu.ts` (`isWatched` and both ids), and the `eye` icons in `contextMenuFallback.ts` and `CommandPaletteThreadActions.tsx`.
+- i18n: 7 keys.

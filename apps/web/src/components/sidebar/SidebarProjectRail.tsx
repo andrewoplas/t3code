@@ -22,8 +22,10 @@ import { ScrollArea } from "../ui/scroll-area";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { useChatStatusRecords, useChatStatusRefresh } from "./chatStatus";
 import { resolveChatStatus, type ChatStatusRecord } from "./chatStatus.logic";
+import { SidebarWatchedThreads } from "./SidebarWatchedThreads";
 import {
   combineBadges,
+  RAIL_BUTTON_CLASS_NAME,
   railBadges,
   railDevices,
   railGroupsOnDevices,
@@ -120,6 +122,7 @@ export function SidebarProjectRail(props: {
           >
             <LayersIcon aria-hidden className="size-4" />
           </RailButton>
+          <SidebarWatchedThreads />
           <li aria-hidden className="my-0.5 h-px w-4 bg-sidebar-border" />
           {pinned.map(projectButton)}
           {pinned.length > 0 && others.length > 0 ? (
@@ -242,7 +245,7 @@ function RailButton(props: {
               props.onContextMenu();
             }}
             className={cn(
-              "relative flex size-9 items-center justify-center rounded-lg text-sidebar-muted-foreground outline-none transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              RAIL_BUTTON_CLASS_NAME,
               props.active && "bg-sidebar-row-active text-sidebar-foreground",
             )}
           />

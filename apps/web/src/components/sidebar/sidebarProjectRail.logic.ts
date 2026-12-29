@@ -1,6 +1,9 @@
 // Fork-only. What the project rail lists, and the badge each project carries.
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
+export const RAIL_BUTTON_CLASS_NAME =
+  "relative flex size-9 items-center justify-center rounded-lg text-sidebar-muted-foreground outline-none transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+
 interface RailGroup {
   readonly projectKey: string;
   readonly pinned: boolean;

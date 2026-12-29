@@ -1,20 +1,16 @@
-// Fork-only: a "Watching" section at the top of the sidebar with the threads Drew watches, from every
-// project and machine, whatever the list below is filtered to.
+// Fork-only: an eye on the project rail with the number of watched threads. It opens them in a
+// popup beside the rail, from every project, whatever the sidebar itself is filtered to.
 import { useAtomValue } from "@effect/atom-react";
-import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { arrayElementsEqual } from "@t3tools/client-runtime/state/entities";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { ContextMenuSource } from "@t3tools/contracts/ipc";
 import { matchesKeybindingShortcut } from "@t3tools/shared/keybindings";
 import { useNavigate } from "@tanstack/react-router";
 import * as Atom from "effect/reactivity/Atom";
-import { ChevronDownIcon, EyeIcon, XIcon } from "lucide-react";
-import { useGT } from "gt-react";
-import { useEffect, useEffectEvent, useRef } from "react";
-import { flushSync } from "react-dom";
+import { EyeIcon, XIcon } from "lucide-react";
+import { T, useGT } from "gt-react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { contextMenuSourceOf } from "../../contextMenuSource";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { formatShortcutLabel } from "../../keybindings";
 import { cn } from "../../lib/utils";
@@ -22,13 +18,14 @@ import { useProjects } from "../../state/entities";
 import { environmentThreadShells } from "../../state/threads";
 import { textDirection } from "../../textDirection";
 import { buildThreadRouteParams } from "../../threadRoutes";
-import { useSectionOpen } from "../chat/ThreadDetailsCollapsible";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { Button } from "../ui/button";
+import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { useSidebar } from "../ui/sidebar";
+import { useSidebarMobile } from "../ui/sidebar";
 import { ChatStatusEdge, useChatStatusRecords, useChatStatusText } from "./chatStatus";
 import { resolveChatStatus } from "./chatStatus.logic";
+import { RAIL_BUTTON_CLASS_NAME } from "./sidebarProjectRail.logic";
 import { RelativeTimeLabel } from "./SidebarThreadRow";
 import {
   NO_WATCHED_THREADS,
@@ -39,14 +36,8 @@ import {
   watchedThreads,
 } from "./watchedThreads.logic";
 
-type OpenContextMenu = (
-  threadRef: ScopedThreadRef,
-  position: { x: number; y: number },
-  source: ContextMenuSource,
-) => void;
-
 // Every shell change anywhere rebuilds the list; it is reused while the watched threads stay the
-// same objects, so the section renders only when one of them changes.
+// same objects, so the rail renders only when one of them changes.
 const watchedThreadsAtomFamily = Atom.family((joinedKeys: string) => {
   const keys = new Set(joinedKeys === "" ? [] : joinedKeys.split("\n"));
   let previous: ReadonlyArray<EnvironmentThreadShell> = [];
@@ -67,36 +58,22 @@ const SHORTCUT = {
   altKey: false,
 } as const;
 
-export function SidebarWatchedThreads(props: {
-  /** The open thread's key, whose row is highlighted. */
-  readonly activeKey: string | null;
-  readonly onContextMenu: OpenContextMenu;
-}) {
-  const gt = useGT();
-  const projects = useProjects();
-  const [keys] = useLocalStorage(WATCHED_THREADS_KEY, NO_WATCHED_THREADS, WatchedThreadKeys);
-  const threads = useAtomValue(watchedThreadsAtomFamily(keys.join("\n")));
-  const records = useChatStatusRecords();
-  const [open, toggleOpen] = useSectionOpen("watchedThreads", true);
-  const { isMobile, setOpen: setSidebarOpen, setOpenMobile } = useSidebar();
-  const section = useRef<HTMLElement>(null);
+/** Where the popup opens from while the sidebar, and the eye in it, is slid out of view. */
+const WINDOW_CORNER = {
+  getBoundingClientRect: () => new DOMRect(8, window.innerHeight - 8, 0, 0),
+};
 
-  // Jumps to the first watched thread from anywhere; pressed again there, it folds the section.
-  const jump = useEffectEvent(() => {
-    if (threads.length === 0) return;
-    if (open && section.current?.contains(document.activeElement)) {
-      toggleOpen();
-      return;
-    }
-    // The rows have to be on screen before one can take focus.
-    flushSync(() => {
-      if (isMobile) setOpenMobile(true);
-      else setSidebarOpen(true);
-      if (!open) toggleOpen();
-    });
-    section.current?.querySelector<HTMLElement>("[data-watched-row]")?.focus();
+export function SidebarWatchedThreads() {
+  const gt = useGT();
+  const [open, setOpen] = useState(false);
+  const [fromCorner, setFromCorner] = useState(false);
+  const eye = useRef<HTMLButtonElement>(null);
+  const toggle = useEffectEvent(() => {
+    const rect = eye.current?.getBoundingClientRect();
+    setFromCorner(rect === undefined || rect.width === 0 || rect.right <= 0);
+    setOpen(!open);
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window keydown listener that jumps to the section on its shortcut
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window keydown listener that toggles the popup on its shortcut
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || !matchesKeybindingShortcut(event, SHORTCUT, navigator.platform))
@@ -105,148 +82,169 @@ export function SidebarWatchedThreads(props: {
         return;
       event.preventDefault();
       event.stopPropagation();
-      if (!event.repeat) jump();
+      if (!event.repeat) toggle();
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, []);
-
-  if (threads.length === 0) return null;
+  const [keys] = useLocalStorage(WATCHED_THREADS_KEY, NO_WATCHED_THREADS, WatchedThreadKeys);
+  const threads = useAtomValue(watchedThreadsAtomFamily(keys.join("\n")));
+  const records = useChatStatusRecords();
   const statusOf = (thread: EnvironmentThreadShell) =>
     resolveChatStatus(thread, records.get(thread.id));
-  const needsYou = threads.filter((thread) => statusOf(thread) === "needsYou").length;
+  const count = threads.length;
+  const needsYou = threads.some((thread) => statusOf(thread) === "needsYou");
   return (
-    <section
-      ref={section}
-      aria-label={gt`Watched threads`}
-      className="mt-1.5 border-b border-sidebar-border/60 pb-1.5"
-    >
-      <SharedTooltipTrigger
-        side="right"
-        label={`${gt`Watched threads`} (${formatShortcutLabel(SHORTCUT)})`}
-        render={
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={toggleOpen}
-            className="flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-xs font-medium text-sidebar-muted-foreground outline-none select-none hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          />
-        }
+    <li className="relative list-none">
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          if (next) setFromCorner(false);
+          setOpen(next);
+        }}
       >
-        <EyeIcon aria-hidden className="size-3.5 shrink-0" />
-        <span className="min-w-0 flex-1 truncate">{gt`Watching`}</span>
-        {needsYou > 0 ? (
-          <span className="shrink-0 text-destructive-foreground">{gt`${{ count: needsYou }} need you`}</span>
-        ) : null}
-        <span className="shrink-0 font-normal tabular-nums">{threads.length}</span>
-        <ChevronDownIcon aria-hidden className={cn("size-3 shrink-0", !open && "-rotate-90")} />
-      </SharedTooltipTrigger>
-      {open ? (
-        <ul
-          onKeyDown={(event) => {
-            const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-            if (step === 0) return;
-            const rows = [
-              ...event.currentTarget.querySelectorAll<HTMLElement>("[data-watched-row]"),
-            ];
-            const current = rows.findIndex((row) =>
-              row.closest("li")?.contains(event.target as Node),
-            );
-            event.preventDefault();
-            // The sidebar's own arrow keys would move through the list below.
-            event.stopPropagation();
-            rows[Math.min(Math.max(current + step, 0), rows.length - 1)]?.focus();
-          }}
-          // A long list scrolls by itself, so the threads below always keep most of the sidebar.
-          className="flex max-h-[35vh] flex-col gap-px overflow-y-auto"
+        <SharedTooltipTrigger
+          render={
+            <PopoverTrigger
+              render={
+                <button
+                  ref={eye}
+                  type="button"
+                  aria-label={gt`Watched threads: ${{ count }}`}
+                  className={cn(
+                    RAIL_BUTTON_CLASS_NAME,
+                    open && "bg-sidebar-row-active text-sidebar-foreground",
+                  )}
+                />
+              }
+            />
+          }
+          side="right"
+          label={`${gt`Watched threads`} (${formatShortcutLabel(SHORTCUT)})`}
         >
-          {orderWatchedThreads(threads, statusOf).map((thread) => {
-            const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
-            return (
-              <WatchedRow
-                key={key}
-                thread={thread}
-                active={key === props.activeKey}
-                project={
-                  projects.find(
-                    (project) =>
-                      project.environmentId === thread.environmentId &&
-                      project.id === thread.projectId,
-                  ) ?? null
-                }
-                onContextMenu={props.onContextMenu}
-              />
-            );
-          })}
-        </ul>
-      ) : null}
-    </section>
+          <EyeIcon aria-hidden className="size-4" />
+          {count > 0 ? (
+            <span
+              aria-hidden
+              className={cn(
+                "absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-3xs leading-none font-semibold tabular-nums ring-2 ring-sidebar",
+                needsYou ? "bg-destructive text-white" : "bg-muted text-foreground",
+              )}
+            >
+              {count > 99 ? "99+" : count}
+            </span>
+          ) : null}
+        </SharedTooltipTrigger>
+        <PopoverPopup
+          side="right"
+          align="start"
+          sideOffset={10}
+          width="lg"
+          padding="none"
+          anchor={fromCorner ? WINDOW_CORNER : undefined}
+        >
+          <div className="flex items-baseline justify-between gap-2 border-b border-border/60 px-3 py-2.5">
+            <PopoverTitle>
+              <T>Watched threads</T>
+            </PopoverTitle>
+            <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
+          </div>
+          {count === 0 ? (
+            <p className="px-3 py-6 text-center text-xs text-muted-foreground">
+              <T>Right-click a thread and choose Watch to keep an eye on it here.</T>
+            </p>
+          ) : (
+            <WatchedList
+              threads={orderWatchedThreads(threads, statusOf)}
+              onOpen={() => setOpen(false)}
+            />
+          )}
+        </PopoverPopup>
+      </Popover>
+    </li>
+  );
+}
+
+function WatchedList(props: {
+  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+  readonly onOpen: () => void;
+}) {
+  const projects = useProjects();
+  return (
+    <ul
+      onKeyDown={(event) => {
+        const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+        if (step === 0) return;
+        const rows = [...event.currentTarget.querySelectorAll<HTMLElement>("[data-watched-row]")];
+        const current = rows.findIndex((row) => row.parentElement?.contains(event.target as Node));
+        event.preventDefault();
+        rows[Math.min(Math.max(current + step, 0), rows.length - 1)]?.focus();
+      }}
+      className="flex max-h-[min(28rem,60vh)] flex-col gap-0.5 overflow-y-auto p-1.5"
+    >
+      {props.threads.map((thread) => (
+        <WatchedRow
+          key={`${thread.environmentId}:${thread.id}`}
+          thread={thread}
+          project={
+            projects.find(
+              (project) =>
+                project.environmentId === thread.environmentId && project.id === thread.projectId,
+            ) ?? null
+          }
+          onOpen={props.onOpen}
+        />
+      ))}
+    </ul>
   );
 }
 
 function WatchedRow({
   thread,
   project,
-  active,
-  onContextMenu,
+  onOpen,
 }: {
   readonly thread: EnvironmentThreadShell;
   readonly project: (ProjectFaviconProject & { readonly title: string }) | null;
-  readonly active: boolean;
-  readonly onContextMenu: OpenContextMenu;
+  readonly onOpen: () => void;
 }) {
   const gt = useGT();
   const navigate = useNavigate();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebarMobile();
   const status = useChatStatusText(thread);
   const ref = scopeThreadRef(thread.environmentId, thread.id);
-  const details = [project?.title, status].filter(Boolean).join(" · ");
   return (
-    <li
-      onContextMenu={(event) => {
-        event.preventDefault();
-        onContextMenu(ref, { x: event.clientX, y: event.clientY }, contextMenuSourceOf(event));
-      }}
-      className={cn(
-        "group/watched relative shrink-0 overflow-hidden rounded-md",
-        active ? "bg-sidebar-row-active" : "hover:bg-sidebar-row-hover",
-      )}
-    >
+    <li className="group/watched relative overflow-hidden rounded-md hover:bg-accent/50">
       <ChatStatusEdge thread={thread} />
-      <SharedTooltipTrigger
-        side="right"
-        label={
-          <span className="flex max-w-72 flex-col">
-            <span className="font-medium">{thread.title}</span>
-            <span className="line-clamp-3">{details}</span>
-          </span>
-        }
-        render={
-          <button
-            type="button"
-            data-watched-row
-            aria-current={active ? "page" : undefined}
-            aria-label={[thread.title, details].filter(Boolean).join(", ")}
-            onClick={() => {
-              if (isMobile) setOpenMobile(false);
-              void navigate({
-                to: "/$environmentId/$threadId",
-                params: buildThreadRouteParams(ref),
-              });
-            }}
-            className="flex h-8 w-full min-w-0 items-center gap-2 rounded-md px-2.5 text-left text-sm text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          />
-        }
+      <button
+        type="button"
+        data-watched-row
+        onClick={() => {
+          onOpen();
+          if (isMobile) setOpenMobile(false);
+          void navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(ref) });
+        }}
+        className="flex w-full min-w-0 flex-col gap-0.5 rounded-md py-1.5 ps-3 pe-9 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        {project ? <ProjectFavicon project={project} className="size-4 shrink-0" /> : null}
-        <span className="min-w-0 flex-1 truncate" dir={textDirection(thread.title)}>
+        <span className="flex w-full min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          {project ? <ProjectFavicon project={project} className="size-3.5 shrink-0" /> : null}
+          <span className="min-w-0 truncate">{project?.title}</span>
+          <span aria-hidden>·</span>
+          <span className="shrink-0 tabular-nums">
+            <RelativeTimeLabel timestamp={thread.updatedAt} />
+          </span>
+        </span>
+        <span
+          className="w-full truncate text-sm font-medium text-foreground"
+          dir={textDirection(thread.title)}
+        >
           {thread.title}
         </span>
-        <span className="shrink-0 text-xs text-secondary-label tabular-nums group-has-[:focus-visible]/watched:opacity-0 group-any-hover/watched:opacity-0">
-          <RelativeTimeLabel timestamp={thread.updatedAt} />
-        </span>
-      </SharedTooltipTrigger>
-      <span className="absolute end-1 top-1 opacity-0 has-[:focus-visible]:opacity-100 group-any-hover/watched:opacity-100">
+        {status === null ? null : (
+          <span className="line-clamp-2 w-full text-xs text-muted-foreground">{status}</span>
+        )}
+      </button>
+      <span className="absolute end-1.5 top-1.5 opacity-0 group-hover/watched:opacity-100 has-[:focus-visible]:opacity-100 pointer-coarse:opacity-100">
         <Button
           aria-label={gt`Stop watching ${{ title: thread.title }}`}
           size="icon-xs"
