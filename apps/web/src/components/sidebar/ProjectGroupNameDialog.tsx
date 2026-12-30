@@ -32,6 +32,7 @@ export function ProjectGroupNameDialog(props: {
     >
       <DialogPopup className="sm:max-w-sm">
         <form
+          className="flex min-h-0 flex-col"
           onSubmit={(event) => {
             event.preventDefault();
             if (trimmed === "") return;
