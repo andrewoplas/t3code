@@ -40,6 +40,7 @@ function Card({
   automationRows = 0,
   serverOverflowRows = 0,
   issueListRows = 0,
+  summaryRows = 0,
 }: {
   threadRef: ScopedThreadRef;
   inline: boolean;
@@ -52,6 +53,8 @@ function Card({
   serverOverflowRows?: number;
   /** Rows of 100px that expanded linked issues add, which density ignores. */
   issueListRows?: number;
+  /** Fork-only: rows of 100px of agent summary, which density ignores. */
+  summaryRows?: number;
 }) {
   return (
     // The web root renders in StrictMode, which re-runs ref callbacks on every mount.
@@ -91,6 +94,9 @@ function Card({
                   style={{ height: serverOverflowRows * 100 }}
                 />
               ) : null}
+              {summaryRows > 0 ? (
+                <div data-thread-details-block-id="summary" style={{ height: summaryRows * 100 }} />
+              ) : null}
               {issueListRows > 0 ? (
                 <div data-thread-details-issue-list style={{ height: issueListRows * 100 }} />
               ) : null}
@@ -113,4 +119,15 @@ it("reopens after a normal close", async () => {
   await expect.element(page.getByText("Details for thread-b")).not.toBeInTheDocument();
   await setOpen(true);
   await expect.element(page.getByText("Details for thread-b")).toBeVisible();
+});
+
+// Fork-only: a long agent summary once made the card compact, which hid its steps and references.
+it("stays at full density when the agent summary is taller than the card", async () => {
+  using fixture = setup();
+  await using _screen = await render(
+    <Card threadRef={threadB} inline fixture={fixture} summaryRows={8} />,
+  );
+  await act(() => useRightPanelStore.getState().setThreadPanelOpen(threadB, "inline", true));
+  const card = page.getByRole("region", { name: "Thread details" });
+  await expect.element(card).toHaveAttribute("data-density", "full");
 });

@@ -237,8 +237,8 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
           summary: visible.summary ? (
             <>
               <ThreadDetailsChiefBoard threadRef={activeThreadRef} />
-              <ThreadDetailsSummary threadRef={activeThreadRef} compact={density !== "full"} />
-              {density === "full" ? <ThreadDetailsReferences threadRef={activeThreadRef} /> : null}
+              <ThreadDetailsSummary threadRef={activeThreadRef} />
+              <ThreadDetailsReferences threadRef={activeThreadRef} />
             </>
           ) : null,
           environment: show.environment ? (

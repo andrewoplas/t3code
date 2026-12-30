@@ -87,13 +87,7 @@ const NO_ASK = Atom.make<string | null>(null);
 /** About what four lines of the card hold. */
 const ASK_PREVIEW_LENGTH = 170;
 
-export function ThreadDetailsSummary({
-  threadRef,
-  compact,
-}: {
-  readonly threadRef: ScopedThreadRef;
-  readonly compact: boolean;
-}) {
+export function ThreadDetailsSummary({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const gt = useGT();
   const m = useMessages();
   const [open, toggle] = useSectionOpen("summary", true);
@@ -117,24 +111,6 @@ export function ThreadDetailsSummary({
     summary.steps.find((step) => step.state === "doing") ??
     summary.steps.find((step) => step.state === "todo");
   const shownSteps = stepsOpen ? summary.steps : current ? [current] : [];
-
-  if (compact) {
-    return (
-      <ThreadDetailsSection
-        headingId="thread-details-summary-heading"
-        title={gt`Summary`}
-        showHeading={false}
-        data-thread-details-compact-rows
-      >
-        <div className="flex h-6 min-w-0 items-center gap-2 px-2.5 text-xs">
-          <span className="min-w-0 flex-1 truncate text-foreground/80">
-            {summary.summary ?? summary.next?.action ?? gt`Summary`}
-          </span>
-          {badge}
-        </div>
-      </ThreadDetailsSection>
-    );
-  }
 
   return (
     <ThreadDetailsSection

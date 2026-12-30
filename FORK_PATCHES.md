@@ -13,6 +13,7 @@ The agent ends each reply with a hidden `<!-- t3-summary ... -->` block, and the
   - `threadDetailsItems.ts`: a `summary` entry in `THREAD_DETAILS_ITEMS` and in `THREAD_DETAILS_BLOCKS`.
   - `ThreadDetailsPanel.tsx`: one import and a `summary:` entry in `blocks`.
   - `threadDetailsItems.test.ts`: the default order starts with `summary`.
+  - `ThreadDetailsCard.tsx`: the summary block joins the lists left out of the height that decides the card's density. Counted, a long summary made the whole card compact and lost its own Steps and References.
 - i18n: 11 keys inserted after `"1cbc8b5db51b4c77"` in every catalog: `bdaf4441e16700cb`, `84ec6d04f0752f9d`, `36065b0ca418e69c`, `cfaf6ac0319d5e3a`, `fdda83fe3d1f946b`, `c2ac7c1578f73bd0`, `3fba3c28d2bfd86e`, `797d283146611709`, `5eb8c8980296dbfb`, `e04f13145dc71ca0`, `41b2d6f82bac02d8`.
 
 ## Collapsible Thread details sections
@@ -46,7 +47,7 @@ An agent's `💡 Next (owner)` blockquote renders as a glow banner (1px accent-t
 A **References** section under Summary lists the thread's tickets, pull requests, docs, designs and other links. It combines the PRs and issues T3 links to the thread with links found in its messages, deduplicated and grouped by kind. Each message is scanned once, local addresses are skipped, and the first 6 show before "Show N more".
 
 - New files in `apps/web/src/components/chat/`: `ThreadDetailsReferences.tsx`, `threadReferences.logic.ts`, `threadReferences.logic.test.ts`.
-- Touch point: `ThreadDetailsPanel.tsx`, where the `summary:` block also renders `<ThreadDetailsReferences>` in the full-density card.
+- Touch point: `ThreadDetailsPanel.tsx`, where the `summary:` block also renders `<ThreadDetailsReferences>`.
 - Brand logos: `referenceBrandLogos.ts` (with a test) matches a link's address to Jira, Confluence, Bitbucket, GitHub, GitLab, Figma, Google Docs, Sheets and Drive, Linear, Notion, Vercel, Sentry or Loom. It holds their Simple Icons paths (CC0) copied from `simple-icons@16.39.0`, so no dependency is added. Other links keep the icon for their kind.
 - i18n: 4 keys inserted after `"643a4e5e7965e0ff"`.
 
