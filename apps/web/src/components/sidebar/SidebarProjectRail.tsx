@@ -5,14 +5,19 @@ import {
   resolveThreadListRowStatus,
   threadHasUnseenCompletion,
 } from "@t3tools/client-runtime/state/thread-list";
+import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts/ipc";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { useGT } from "gt-react";
 import { EyeIcon, FolderOpenIcon, LayersIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { formatShortcutLabel } from "../../keybindings";
-import { cn } from "../../lib/utils";
+import { contextMenuSourceOf } from "../../contextMenuSource";
+import { useLocalStorage } from "../../hooks/useLocalStorage";
+import { cn, randomUUID } from "../../lib/utils";
+import { readLocalApi } from "../../localApi";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { useUiStateStore } from "../../uiStateStore";
 import { isSettledThread } from "../chat/chiefBoard.logic";
@@ -25,6 +30,17 @@ import { useChatStatusRecords, useChatStatusRefresh } from "./chatStatus";
 import { resolveChatStatus, type ChatStatusRecord } from "./chatStatus.logic";
 import { WATCH_SHORTCUT, WatchShortcut } from "./SidebarWatchedThreads";
 import { watchedThreads } from "./watchedThreads.logic";
+import { ProjectGroupNameDialog } from "./ProjectGroupNameDialog";
+import {
+  moveProjectToGroup,
+  moveProjectToNamedGroup,
+  NO_PROJECT_GROUPS,
+  PROJECT_GROUPS_KEY,
+  ProjectGroups,
+  shiftProjectGroup,
+  splitByProjectGroup,
+  type ProjectGroup,
+} from "./projectGroups.logic";
 import {
   combineBadges,
   railBadges,
@@ -35,6 +51,23 @@ import {
   type RailBadge,
   type RailThreadState,
 } from "./sidebarProjectRail.logic";
+
+/** Where a menu opens, and what opened it. */
+interface RailMenuPlace {
+  readonly position: { x: number; y: number };
+  readonly source: ContextMenuSource;
+}
+type OpenRailMenu = (place: RailMenuPlace) => void;
+
+async function showRailMenu(
+  items: ReadonlyArray<ContextMenuItem>,
+  { position, source }: RailMenuPlace,
+): Promise<string | null> {
+  const api = readLocalApi();
+  if (!api) return null;
+  const clicked = await settlePromise(() => api.contextMenu.show(items, position, source));
+  return clicked._tag === "Failure" ? null : clicked.value;
+}
 
 /** A thread's badge. Settled and archived threads are out of the way and count for nothing. */
 function threadState(
@@ -74,17 +107,19 @@ export function SidebarProjectRail(props: {
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
   useChatStatusRefresh();
   const records = useChatStatusRecords();
-  const [othersOpen, toggleOthers] = useSectionOpen("railOtherProjects", false);
+  const [groups, setGroups] = useLocalStorage(PROJECT_GROUPS_KEY, NO_PROJECT_GROUPS, ProjectGroups);
+  const [naming, setNaming] = useState<
+    { readonly projectKey: string } | { readonly group: ProjectGroup } | null
+  >(null);
   const devices = railDevices(props.device, new Set(props.connectedDevices.keys()));
   const threads =
     devices === null
       ? props.threads
       : props.threads.filter((thread) => devices.has(thread.environmentId));
-  const { pinned, others } = railProjects(
-    railGroupsOnDevices(props.groups, devices, props.threads),
-  );
-  if (pinned.length + others.length === 0) return null;
-  const badges = railBadges([...pinned, ...others], threads, (thread) =>
+  const listed = railProjects(railGroupsOnDevices(props.groups, devices, props.threads));
+  if (listed.pinned.length + listed.others.length === 0) return null;
+  const { pinned, folders, others } = splitByProjectGroup(listed, groups);
+  const badges = railBadges([...listed.pinned, ...listed.others], threads, (thread) =>
     threadState(
       thread,
       records.get(thread.id),
@@ -95,6 +130,57 @@ export function SidebarProjectRail(props: {
   const watchedNeedYou = watched.filter(
     (thread) => resolveChatStatus(thread, records.get(thread.id)) === "needsYou",
   ).length;
+  const openProjectMenu = async (project: SidebarProjectSnapshot, place: RailMenuPlace) => {
+    const key = project.projectKey;
+    const current = groups.find((group) => group.projectKeys.includes(key));
+    const clicked = await showRailMenu(
+      [
+        {
+          id: "move",
+          label: gt`Move to group`,
+          children: [
+            ...groups.map((group) => ({
+              id: `group:${group.id}`,
+              label: group.name,
+              checked: group === current,
+            })),
+            { id: "new", label: gt`New group…`, separatorBefore: groups.length > 0 },
+          ],
+        },
+        ...(current ? [{ id: "remove", label: gt`Remove from group` }] : []),
+        { id: "settings", label: gt`Project settings`, separatorBefore: true },
+      ],
+      place,
+    );
+    if (clicked === "settings") props.onOpenSettings(project);
+    else if (clicked === "new") setNaming({ projectKey: key });
+    else if (clicked === "remove") setGroups((all) => moveProjectToGroup(all, key, null));
+    else if (clicked?.startsWith("group:"))
+      setGroups((all) => moveProjectToGroup(all, key, clicked.slice("group:".length)));
+  };
+  const openGroupMenu = async (
+    { group, projects }: (typeof folders)[number],
+    place: RailMenuPlace,
+  ) => {
+    const shown = folders.map((folder) => folder.group.id);
+    const index = shown.indexOf(group.id);
+    const clicked = await showRailMenu(
+      [
+        { id: "show", label: gt`Show only these projects` },
+        { id: "rename", label: gt`Rename…`, separatorBefore: true },
+        { id: "up", label: gt`Move up`, disabled: index === 0 },
+        { id: "down", label: gt`Move down`, disabled: index === shown.length - 1 },
+        { id: "ungroup", label: gt`Ungroup projects`, separatorBefore: true },
+      ],
+      place,
+    );
+    if (clicked === "show") props.onSelect(projects.map((project) => project.projectKey));
+    else if (clicked === "rename") setNaming({ group });
+    else if (clicked === "up" || clicked === "down")
+      setGroups((all) => shiftProjectGroup(all, shown, group.id, clicked === "up" ? -1 : 1));
+    else if (clicked === "ungroup")
+      setGroups((all) => all.filter((other) => other.id !== group.id));
+  };
   const projectButton = (group: SidebarProjectSnapshot) => (
     <RailButton
       key={group.projectKey}
@@ -106,7 +192,7 @@ export function SidebarProjectRail(props: {
           ? props.onToggle(group.projectKey)
           : props.onSelect(railSelection(props.selectedKeys, group.projectKey))
       }
-      onContextMenu={() => props.onOpenSettings(group)}
+      onContextMenu={(place) => void openProjectMenu(group, place)}
     >
       <ProjectFavicon
         project={group}
@@ -117,6 +203,12 @@ export function SidebarProjectRail(props: {
       />
     </RailButton>
   );
+  const folderProps = (projects: ReadonlyArray<SidebarProjectSnapshot>) => ({
+    projects,
+    active: projects.some((project) => props.selectedKeys.includes(project.projectKey)),
+    badge: combineBadges(projects.map((project) => badges.get(project.projectKey))),
+    renderProject: projectButton,
+  });
   return (
     <nav
       aria-label={gt`Projects`}
@@ -148,84 +240,133 @@ export function SidebarProjectRail(props: {
           </RailButton>
           <li aria-hidden className="my-0.5 h-px w-4 bg-sidebar-border" />
           {pinned.map(projectButton)}
-          {pinned.length > 0 && others.length > 0 ? (
+          {folders.map((folder) => (
+            <RailFolder
+              key={folder.group.id}
+              id={`railGroup:${folder.group.id}`}
+              label={folder.group.name}
+              caption={folder.group.name}
+              {...folderProps(folder.projects)}
+              onContextMenu={(place) => void openGroupMenu(folder, place)}
+            />
+          ))}
+          {pinned.length + folders.length > 0 && others.length > 0 ? (
             <li aria-hidden className="my-0.5 h-px w-4 bg-sidebar-border" />
           ) : null}
-          {/* Unpinned projects share one folder tile, which opens in place. A lone one needs none. */}
+          {/* The projects left share one folder tile. A lone one needs none. */}
           {others.length < 2 ? (
             others.map(projectButton)
           ) : (
-            <li
-              className={cn(
-                "list-none rounded-xl py-0.5 transition-colors duration-200 ease-out motion-reduce:transition-none",
-                othersOpen ? "bg-sidebar-row-hover/70" : "bg-transparent",
-              )}
-            >
-              <ul className="flex flex-col items-center">
-                <RailButton
-                  label={gt`Other projects`}
-                  active={
-                    !othersOpen &&
-                    others.some((group) => props.selectedKeys.includes(group.projectKey))
-                  }
-                  badge={
-                    othersOpen
-                      ? undefined
-                      : combineBadges(others.map((group) => badges.get(group.projectKey)))
-                  }
-                  onClick={toggleOthers}
-                >
-                  {/* The closed tile's icons and the open folder swap places as it opens. */}
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "grid grid-cols-2 gap-0.5 rounded-md bg-sidebar-row-hover p-1 transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none",
-                      othersOpen && "scale-50 opacity-0",
-                    )}
-                  >
-                    {others.slice(0, 4).map((group) => (
-                      <ProjectFavicon
-                        key={group.projectKey}
-                        project={group}
-                        fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
-                        className="size-3 shrink-0"
-                        defer
-                      />
-                    ))}
-                  </span>
-                  <FolderOpenIcon
-                    aria-hidden
-                    className={cn(
-                      "absolute size-4 transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none",
-                      !othersOpen && "scale-50 opacity-0",
-                    )}
-                  />
-                </RailButton>
-                {/* The row grows from nothing, so the projects slide out from under the tile. */}
-                <li
-                  inert={!othersOpen}
-                  className={cn(
-                    "grid list-none transition-[grid-template-rows,opacity] duration-250 ease-out motion-reduce:transition-none",
-                    othersOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
-                  )}
-                >
-                  <div className="min-h-0 overflow-y-clip">
-                    <ul
-                      className={cn(
-                        "flex flex-col items-center gap-1 pt-1 transition-[translate] duration-250 ease-out motion-reduce:transition-none",
-                        !othersOpen && "-translate-y-2",
-                      )}
-                    >
-                      {others.map(projectButton)}
-                    </ul>
-                  </div>
-                </li>
-              </ul>
-            </li>
+            <RailFolder
+              id="railOtherProjects"
+              label={gt`Other projects`}
+              caption={folders.length > 0 ? gt`Other` : null}
+              {...folderProps(others)}
+            />
           )}
         </ul>
       </ScrollArea>
+      {naming ? (
+        <ProjectGroupNameDialog
+          name={"group" in naming ? naming.group.name : ""}
+          onSave={(name) =>
+            setGroups((all) =>
+              "group" in naming
+                ? all.map((group) => (group.id === naming.group.id ? { ...group, name } : group))
+                : moveProjectToNamedGroup(all, naming.projectKey, name, randomUUID()),
+            )
+          }
+          onClose={() => setNaming(null)}
+        />
+      ) : null}
     </nav>
+  );
+}
+
+/** Projects that share one tile, which opens in place. Its open state is kept under `id`. */
+function RailFolder(props: {
+  readonly id: string;
+  readonly label: string;
+  /** The name under the tile, where there are several folders to tell apart. */
+  readonly caption: string | null;
+  readonly projects: ReadonlyArray<SidebarProjectSnapshot>;
+  readonly active: boolean;
+  readonly badge: RailBadge | undefined;
+  readonly renderProject: (project: SidebarProjectSnapshot) => ReactNode;
+  readonly onContextMenu?: OpenRailMenu;
+}) {
+  const [open, toggle] = useSectionOpen(props.id, false);
+  return (
+    <li
+      className={cn(
+        "list-none rounded-xl py-0.5 transition-colors duration-200 ease-out motion-reduce:transition-none",
+        open ? "bg-sidebar-row-hover/70" : "bg-transparent",
+      )}
+    >
+      <ul className="flex flex-col items-center">
+        <RailButton
+          label={props.label}
+          active={!open && props.active}
+          badge={open ? undefined : props.badge}
+          onClick={toggle}
+          {...(props.onContextMenu ? { onContextMenu: props.onContextMenu } : {})}
+        >
+          {/* The closed tile's icons and the open folder swap places as it opens. */}
+          <span
+            aria-hidden
+            className={cn(
+              "grid grid-cols-2 gap-0.5 rounded-md bg-sidebar-row-hover p-1 transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none",
+              open && "scale-50 opacity-0",
+            )}
+          >
+            {props.projects.slice(0, 4).map((project) => (
+              <ProjectFavicon
+                key={project.projectKey}
+                project={project}
+                fallbackProjects={groupIconFallbacks(project.memberProjects, project)}
+                className="size-3 shrink-0"
+                defer
+              />
+            ))}
+          </span>
+          <FolderOpenIcon
+            aria-hidden
+            className={cn(
+              "absolute size-4 transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none",
+              !open && "scale-50 opacity-0",
+            )}
+          />
+        </RailButton>
+        {props.caption === null ? null : (
+          // Hidden from screen readers: the tile's own label already names it.
+          <li
+            aria-hidden
+            className="w-10.5 list-none truncate text-center text-3xs tracking-tighter text-sidebar-muted-foreground"
+          >
+            {props.caption}
+          </li>
+        )}
+        {/* The row grows from nothing, so the projects slide out from under the tile. */}
+        <li
+          inert={!open}
+          className={cn(
+            "grid list-none transition-[grid-template-rows,opacity] duration-250 ease-out motion-reduce:transition-none",
+            open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+          )}
+        >
+          <div className="min-h-0 overflow-y-clip">
+            <ul
+              className={cn(
+                "flex flex-col items-center gap-1 pt-1 transition-[translate] duration-250 ease-out motion-reduce:transition-none",
+                !open && "-translate-y-2",
+              )}
+            >
+              {props.projects.map(props.renderProject)}
+            </ul>
+          </div>
+        </li>
+      </ul>
+    </li>
   );
 }
 
@@ -234,7 +375,7 @@ function RailButton(props: {
   readonly active: boolean;
   readonly badge?: RailBadge | undefined;
   readonly onClick: (event: React.MouseEvent) => void;
-  readonly onContextMenu?: () => void;
+  readonly onContextMenu?: OpenRailMenu;
   readonly children: ReactNode;
 }) {
   const gt = useGT();
@@ -267,7 +408,10 @@ function RailButton(props: {
             onContextMenu={(event) => {
               if (!props.onContextMenu) return;
               event.preventDefault();
-              props.onContextMenu();
+              props.onContextMenu({
+                position: { x: event.clientX, y: event.clientY },
+                source: contextMenuSourceOf(event),
+              });
             }}
             className={cn(
               "relative flex size-9 items-center justify-center rounded-lg text-sidebar-muted-foreground outline-none transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
