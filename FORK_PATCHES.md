@@ -115,11 +115,12 @@ Summary leads with the story. It shows the block's `about:` text, then `summary:
 
 A narrow rail on the sidebar's left edge lists every open project by icon: an **All projects** button, the pinned projects, a divider, then the rest. Two or more unpinned projects share one folder tile, as in Discord: closed, it shows up to four small icons and one badge for all of them; a click opens it in place, and the folder icon at its top closes it. Its state is kept in localStorage with the card sections (`railOtherProjects`). A click shows one project and a second click shows all again. Shift or Cmd/Ctrl click adds a project to the ones shown. The rail sets the same project filter as T3's own menu, which stays in the header.
 
-Each icon carries one badge:
+The look follows Discord's server list: each project's icon fills a rounded tile, a folder is one gray capsule whether open or closed, and an open one is headed by a solid folder in the primary color. Names show in tooltips only. A white pill on the window's edge is tall beside what the sidebar shows, short on hover, and a dot when a thread finished and hasn't been opened.
 
-- a red count of threads that need Drew: waiting on an approval, an answer or a usage limit, or titled with the 🔴 circle;
-- else a red `!` when a thread failed;
-- else a green dot when a thread finished and hasn't been opened.
+Each icon can carry a badge at its bottom right:
+
+- a red count of threads that need Drew: waiting on an approval, an answer or a usage limit, or with a status of needs you;
+- else a red `!` when a thread failed.
 
 The rail follows the device tabs: it lists and counts only the picked device, or every connected device when none is picked. A project whose threads all sit on another device stays off it.
 

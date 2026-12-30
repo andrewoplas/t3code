@@ -10,7 +10,7 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts/ipc";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { useGT } from "gt-react";
-import { EyeIcon, FolderOpenIcon, LayersIcon } from "lucide-react";
+import { EyeIcon, FolderIcon, LayersIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { formatShortcutLabel } from "../../keybindings";
@@ -197,7 +197,8 @@ export function SidebarProjectRail(props: {
       <ProjectFavicon
         project={group}
         fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
-        className="size-5 shrink-0"
+        // Fills the tile, as a server's picture does in Discord; a line icon keeps room around it.
+        className="size-9 shrink-0 rounded-xl [&>svg]:size-5"
         // Loads an icon only once its button has been on screen for a moment, as the menu does.
         defer
       />
@@ -212,17 +213,17 @@ export function SidebarProjectRail(props: {
   return (
     <nav
       aria-label={gt`Projects`}
-      className="flex w-11 shrink-0 flex-col border-e border-sidebar-border/60"
+      className="flex w-13 shrink-0 flex-col border-e border-sidebar-border/60"
     >
       <WatchShortcut active={props.watching} onChange={props.onWatchingChange} />
       <ScrollArea hideScrollbars className="min-h-0 flex-1">
-        <ul className="flex flex-col items-center gap-1 py-1.5">
+        <ul className="flex flex-col items-center gap-2 py-1.5">
           <RailButton
             label={gt`All projects`}
             active={props.selectedKeys.length === 0 && !props.watching}
             onClick={() => props.onSelect([])}
           >
-            <LayersIcon aria-hidden className="size-4" />
+            <LayersIcon aria-hidden className="size-4.5" />
           </RailButton>
           <RailButton
             label={`${gt`Watched threads`} (${formatShortcutLabel(WATCH_SHORTCUT)})`}
@@ -236,7 +237,7 @@ export function SidebarProjectRail(props: {
             }
             onClick={() => props.onWatchingChange(!props.watching)}
           >
-            <EyeIcon aria-hidden className="size-4" />
+            <EyeIcon aria-hidden className="size-4.5" />
           </RailButton>
           <li aria-hidden className="my-0.5 h-px w-4 bg-sidebar-border" />
           {pinned.map(projectButton)}
@@ -245,14 +246,10 @@ export function SidebarProjectRail(props: {
               key={folder.group.id}
               id={`railGroup:${folder.group.id}`}
               label={folder.group.name}
-              caption={folder.group.name}
               {...folderProps(folder.projects)}
               onContextMenu={(place) => void openGroupMenu(folder, place)}
             />
           ))}
-          {pinned.length + folders.length > 0 && others.length > 0 ? (
-            <li aria-hidden className="my-0.5 h-px w-4 bg-sidebar-border" />
-          ) : null}
           {/* The projects left share one folder tile. A lone one needs none. */}
           {others.length < 2 ? (
             others.map(projectButton)
@@ -260,7 +257,6 @@ export function SidebarProjectRail(props: {
             <RailFolder
               id="railOtherProjects"
               label={gt`Other projects`}
-              caption={folders.length > 0 ? gt`Other` : null}
               {...folderProps(others)}
             />
           )}
@@ -287,8 +283,6 @@ export function SidebarProjectRail(props: {
 function RailFolder(props: {
   readonly id: string;
   readonly label: string;
-  /** The name under the tile, where there are several folders to tell apart. */
-  readonly caption: string | null;
   readonly projects: ReadonlyArray<SidebarProjectSnapshot>;
   readonly active: boolean;
   readonly badge: RailBadge | undefined;
@@ -297,15 +291,12 @@ function RailFolder(props: {
 }) {
   const [open, toggle] = useSectionOpen(props.id, false);
   return (
-    <li
-      className={cn(
-        "list-none rounded-xl py-0.5 transition-colors duration-200 ease-out motion-reduce:transition-none",
-        open ? "bg-sidebar-row-hover/70" : "bg-transparent",
-      )}
-    >
+    // One capsule, open or closed, so a folder reads as a single thing that grows.
+    <li className="relative w-11 list-none rounded-2xl bg-sidebar-row-hover py-1">
       <ul className="flex flex-col items-center">
         <RailButton
           label={props.label}
+          bare
           active={!open && props.active}
           badge={open ? undefined : props.badge}
           onClick={toggle}
@@ -315,7 +306,7 @@ function RailFolder(props: {
           <span
             aria-hidden
             className={cn(
-              "grid grid-cols-2 gap-0.5 rounded-md bg-sidebar-row-hover p-1 transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none",
+              "grid size-9 grid-cols-2 content-start gap-1 transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none",
               open && "scale-50 opacity-0",
             )}
           >
@@ -324,28 +315,19 @@ function RailFolder(props: {
                 key={project.projectKey}
                 project={project}
                 fallbackProjects={groupIconFallbacks(project.memberProjects, project)}
-                className="size-3 shrink-0"
+                className="size-4 shrink-0"
                 defer
               />
             ))}
           </span>
-          <FolderOpenIcon
+          <FolderIcon
             aria-hidden
             className={cn(
-              "absolute size-4 transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none",
+              "absolute size-5 fill-current text-primary transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none",
               !open && "scale-50 opacity-0",
             )}
           />
         </RailButton>
-        {props.caption === null ? null : (
-          // Hidden from screen readers: the tile's own label already names it.
-          <li
-            aria-hidden
-            className="w-10.5 list-none truncate text-center text-3xs tracking-tighter text-sidebar-muted-foreground"
-          >
-            {props.caption}
-          </li>
-        )}
         {/* The row grows from nothing, so the projects slide out from under the tile. */}
         <li
           inert={!open}
@@ -357,7 +339,7 @@ function RailFolder(props: {
           <div className="min-h-0 overflow-y-clip">
             <ul
               className={cn(
-                "flex flex-col items-center gap-1 pt-1 transition-[translate] duration-250 ease-out motion-reduce:transition-none",
+                "flex flex-col items-center gap-2 pt-1 transition-[translate] duration-250 ease-out motion-reduce:transition-none",
                 !open && "-translate-y-2",
               )}
             >
@@ -376,6 +358,8 @@ function RailButton(props: {
   readonly badge?: RailBadge | undefined;
   readonly onClick: (event: React.MouseEvent) => void;
   readonly onContextMenu?: OpenRailMenu;
+  /** Without a tile of its own, inside a folder's capsule. */
+  readonly bare?: boolean;
   readonly children: ReactNode;
 }) {
   const gt = useGT();
@@ -391,11 +375,19 @@ function RailButton(props: {
             ? gt`a thread failed`
             : gt`finished, not read yet`;
   return (
-    <li className="relative list-none">
-      {/* A bar on the rail's edge marks the project shown. */}
-      {props.active ? (
-        <span aria-hidden className="absolute inset-y-2 -start-1 w-0.5 rounded-full bg-primary" />
-      ) : null}
+    <li className="group/rail relative flex w-13 list-none justify-center">
+      {/* The pill on the window's edge: tall on what is shown, short on hover, a dot when unread. */}
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute start-0 top-1/2 w-1 -translate-y-1/2 rounded-e-full bg-sidebar-foreground transition-[height,opacity,margin] duration-200 ease-out motion-reduce:transition-none",
+          props.active
+            ? "h-8"
+            : badge?.kind === "unread"
+              ? "h-2 group-any-hover/rail:h-5"
+              : "h-0 opacity-0 group-any-hover/rail:h-5 group-any-hover/rail:opacity-100",
+        )}
+      />
       <SharedTooltipTrigger
         side="right"
         label={badgeText === null ? props.label : `${props.label} · ${badgeText}`}
@@ -414,23 +406,19 @@ function RailButton(props: {
               });
             }}
             className={cn(
-              "relative flex size-9 items-center justify-center rounded-lg text-sidebar-muted-foreground outline-none transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              props.active && "bg-sidebar-row-active text-sidebar-foreground",
+              "relative flex size-9 items-center justify-center rounded-xl text-sidebar-muted-foreground transition-colors hover:text-sidebar-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+              !props.bare && "bg-sidebar-row-hover",
+              props.active && "text-sidebar-foreground",
             )}
           />
         }
       >
         {props.children}
-        {badge?.kind === "unread" ? (
-          <span
-            aria-hidden
-            className="absolute end-1 top-1 size-2 rounded-full bg-success ring-2 ring-sidebar"
-          />
-        ) : badge ? (
+        {badge && badge.kind !== "unread" ? (
           <span
             aria-hidden
             className={cn(
-              "absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-3xs leading-none font-semibold tabular-nums ring-2 ring-sidebar",
+              "absolute -end-1 -bottom-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-3xs leading-none font-semibold tabular-nums ring-3 ring-sidebar",
               badge.kind === "total" ? "bg-muted text-foreground" : "bg-destructive text-white",
             )}
           >
