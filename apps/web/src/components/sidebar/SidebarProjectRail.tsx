@@ -217,7 +217,7 @@ export function SidebarProjectRail(props: {
     >
       <WatchShortcut active={props.watching} onChange={props.onWatchingChange} />
       <ScrollArea hideScrollbars className="min-h-0 flex-1">
-        <ul className="flex flex-col items-center gap-2 py-1.5">
+        <ul className="flex flex-col items-center gap-2 pt-1.5 pb-2">
           <RailButton
             label={gt`All projects`}
             active={props.selectedKeys.length === 0 && !props.watching}
@@ -332,14 +332,16 @@ function RailFolder(props: {
         <li
           inert={!open}
           className={cn(
-            "grid list-none transition-[grid-template-rows,opacity] duration-250 ease-out motion-reduce:transition-none",
-            open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+            "grid list-none transition-[grid-template-rows,opacity,margin] duration-250 ease-out motion-reduce:transition-none",
+            // The list ends in room for the last badge, which hangs below its tile; the folder does
+            // not grow for it.
+            open ? "-mb-2 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
           )}
         >
           <div className="min-h-0 overflow-y-clip">
             <ul
               className={cn(
-                "flex flex-col items-center gap-2 pt-1 transition-[translate] duration-250 ease-out motion-reduce:transition-none",
+                "flex flex-col items-center gap-2 pt-1 pb-2 transition-[translate] duration-250 ease-out motion-reduce:transition-none",
                 !open && "-translate-y-2",
               )}
             >
